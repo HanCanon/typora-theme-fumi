@@ -1,0 +1,13 @@
+# 换行符统一用 LF：Windows 上的 Git 默认会改成 CRLF，scripts/fetch-fonts.sh 会因此跑不起来
+* text=auto eol=lf
+
+# 授权文件保持作者发布时的原样
+theme/fumi/fonts/licenses/*-OFL.txt -text
+theme/fumi/fonts/licenses/FreeFont-GPL-3.0.txt -text
+
+# 图片和字体
+*.webp binary
+*.png binary
+*.jpg binary
+*.ttf binary
+*.woff2 binary

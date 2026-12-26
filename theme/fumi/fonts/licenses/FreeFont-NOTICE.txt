@@ -1,0 +1,20 @@
+FreeSerif-Hedera.woff2 是 GNU FreeFont 20120503 的 FreeSerif.otf 的子集，
+只保留 U+2619 ☙、U+261C ☜、U+2766 ❦、U+2767 ❧ 四个字，由 scripts/fetch-fonts.sh 用 fontTools 截取并转成 woff2。
+修改日期：2026-12-20。这个子集仍以 GPLv3 或更新版本发布，并保留下面的字体例外。
+This is a modified version (a four-glyph subset, made 2026-12-20) of FreeSerif from GNU FreeFont 20120503,
+released under the GNU GPL v3 or later, with the font exception below extended to it.
+对应的源码 / Corresponding source: https://ftp.gnu.org/gnu/freefont/freefont-src-20120503.tar.gz
+（发布页也附一份 / also attached to the release），截取方法 / how the subset is made: scripts/fetch-fonts.sh
+原字体 / Original font: https://www.gnu.org/software/freefont/
+授权全文见 FreeFont-GPL-3.0.txt。以下是原字体附带的声明：
+
+Copyright 2002, 2003, 2005, 2008, 2009, 2010, 2012 GNU Freefont contributors.
+
+This computer font is part of GNU FreeFont.  It is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+This font is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this font.  If not, see 
+    http://www.gnu.org/licenses/
+
+As a special exception, if you create a document which uses this font, and embed this font or unaltered portions of this font into the document, this font does not by itself cause the resulting document to be covered by the GNU General Public License. This exception does not however invalidate any other reasons why the document might be covered by the GNU General Public License. If you modify this font, you may extend this exception to your version of the font, but you are not obligated to do so. If you do not wish to do so, delete this exception statement from your version.

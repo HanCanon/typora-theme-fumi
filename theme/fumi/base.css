@@ -1,0 +1,2732 @@
+/* =========================================================
+   主体样式（两套配色共用）
+
+   - 这里只用变量，不写死颜色。底色、正文色等由配色文件
+     （fumi-green.css / fumi-blue.css）定义，点缀色在下面的 :root 里。
+   - 适用于 Typora 1.x（macOS 上是 WebKit）。
+   ========================================================= */
+
+/* =========================================================
+   可调设置
+
+   不要直接改这里的默认值。在 Typora 的主题文件夹里新建（或打开）
+   base.user.css，写上想改的那几行，例如：
+
+     :root {
+       --texture-level: standard;
+       --page-width: full;
+     }
+
+   base.user.css 是 Typora 官方的自定义样式文件，在主题之后加载，
+   主题更新时不会被覆盖。改完要重启 Typora 才生效。
+
+   实现：用样式查询 @container style(--x: 值) 按设置值切换样式
+   （Safari 18 / Chromium 111 起支持；不支持时按默认值显示）。
+   ========================================================= */
+
+:root {
+  /* 纹理浓淡：off 纯色 | grain 只要纸纹，不要斑驳 | light 淡（默认）| standard 标准 | heavy 浓 */
+  --texture-level: light;
+
+  /* 纹理动不动：scroll 跟着正文一起滚动（默认）| still 整个窗口一张静止的纸，文字在上面滑过
+     scroll 时正文在动、标题栏和侧边栏不动，交界处的花纹注定对不上，所以那几块做成「书桌边」
+     （更深的细纸纹 + 淡金细线）；still 时三块用同一张纹理，完全没有接缝，书桌边也随之去掉 */
+  --texture-motion: scroll;
+
+  /* 正文宽度：standard 标准（和打印差不多宽）| wide 宽 | full 自适应，随窗口变宽 */
+  --page-width: standard;
+
+  /* 文末留白：拖到底以后还能往上拖多少。100vh 是一整屏，文字刚好能全部拖出去；
+     50vh 是半屏，最后一行停在窗口中间 */
+  --page-end: 100vh;
+
+  /* 主要用哪种语言写：chinese 中文（默认）| japanese 日文，汉字全部用日文字形（骨、直、認……），标题也换成 Klee One
+     中文文档里夹几句日文不用改这里，给那一段标上 lang="ja" 就行 */
+  --main-language: chinese;
+}
+
+:root {
+  /* ---- 手抄本颜料：点缀色（深色底用） ---- */
+  --vermilion:   #e8785c;  /* 朱砂红：标题、加粗、注意 */
+  --wax:         #c23b2e;  /* 火漆红：只做装饰，不用于文字；现在没有元素用到，留给以后的火漆类点缀 */
+  --malachite:   #72c493;  /* 孔雀石绿：链接、已完成、技巧 */
+  --ultramarine: #93a6ec;  /* 群青蓝：行内代码、代码里的定义、Note 警示块 */
+  --gold:        #d8b45e;  /* 金箔色：分隔线、高亮、强调 */
+  --folium:      #c09ae0;  /* 紫草（手抄本里的紫色颜料）：重要 */
+
+  --rule: color-mix(in oklab, var(--gold) 45%, transparent);  /* 分隔线两侧的金线、表头下的线（配色卡的「线」档） */
+  --strong: color-mix(in oklab, var(--vermilion) 72%, var(--text));   /* 加粗（含斜粗体）的颜色 */
+  --link: color-mix(in oklab, var(--malachite) 72%, var(--text));    /* 链接的字。和加粗同一个配方：颜料 72% 调正文色。悬停时变纯孔雀石 */
+
+  /* 各处共用的几种配方 */
+  --line: color-mix(in oklab, var(--text) 14%, transparent);         /* 细边：块、行内代码、图片、弹窗 */
+  --hair: color-mix(in oklab, var(--text) 7%, transparent);          /* 薄底、分界线、悬停 */
+  --sheet: color-mix(in oklab, var(--surface) 45%, transparent);     /* 一层薄纸：代码块、元数据的底 */
+  --slip: color-mix(in srgb, var(--slip-ink) 5%, transparent);       /* 行内代码、按键的底：看着和薄纸一样深，但只有 5%。光标画在它下面，用 45% 的会把光标压暗一半 */
+  --gold-text: color-mix(in oklab, var(--gold) 72%, var(--text));  /* 淡金的字：小标签、脚注号、↓ */
+  --code-text: color-mix(in oklab, var(--ultramarine) 72%, var(--text));  /* 行内代码的字 */
+
+  --img-dim: .85;               /* 图片压暗到多少。85% 时纯白约 12 : 1，和正文一样亮 */
+  --img-paper: var(--text);     /* 透明底的图垫的旧纸色 */
+
+  /* ---- 字体（文件和 @font-face 见下面「字体」一节） ----
+     正文：英文和数字 Lora → 假名 Klee One → 中文霞鹜文楷
+     标题：英文和数字 Lora → 中文朱雀仿宋（常规粗细，不加粗）
+     日文段落（标了 lang="ja"）：Lora → Klee One（汉字也用日文字形）→ 文楷
+     后面几项是字体文件缺失时的退路 */
+  --font-body: "Fumi Lora", "Fumi Kana", "Fumi WenKai", "LXGW WenKai", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  --font-heading: "Fumi Lora", "Fumi Zhuque", "Fumi WenKai", "LXGW WenKai", serif;
+  --font-ja: "Fumi Lora", "Fumi Klee", "Fumi WenKai", "Hiragino Mincho ProN", serif;
+  --font-source-heading: "Fumi Maple", "Fumi Zhuque", var(--font-mono);   /* 源代码模式的一到四级标题 */
+  --font-math: "Fumi Kana", "Fumi WenKai", "LXGW WenKai", serif;   /* 公式里的汉字、假名 */
+  --heading-weight: 400;   /* 朱雀仿宋没有粗体，标题用常规粗细，不让电脑硬描粗 */
+  /* 标题花饰 ❧：FreeSerif 的子集（画法和 Mac 自带的 Zapf Dingbats 几乎一样，可以打包）；缺文件时退回 Zapf Dingbats */
+  --font-ornament: "Fumi Hedera", "Zapf Dingbats", serif;
+  /* 代码：西文 Maple Mono，汉字、假名用文楷 Medium（粗一档，和 Maple 的笔画相配）。
+     中日文和正文同一手笔；代码里的英文要认 0/O、1/l/I 和各种括号，交给专门的代码字体。
+     --font-mono 给源代码模式、按键、文首元数据用：那里多半是大段中文，汉字用回常规体 */
+  --font-code: "Fumi Maple", "Fumi Code Kana", "Fumi Code Kai", "Fumi WenKai", Menlo, monospace;
+  --font-mono: "Fumi Maple", "Fumi Kana", "Fumi WenKai", Menlo, monospace;
+  /* 正文里的行内代码：汉字、假名用常规体，放大到和正文一样大，见下面的 Fumi Inline Kai */
+  --font-code-inline: "Fumi Maple", "Fumi Inline Kana", "Fumi Inline Kai", "Fumi WenKai", Menlo, monospace;
+  --font-ui: -apple-system, "PingFang SC", "Hiragino Sans", sans-serif;
+
+  /* ---- 纹理 ----
+     五张事先画好的噪声图，由 scripts/make-textures.py 生成。不要改回写在 CSS 里的 SVG 滤镜：
+     浏览器每次重画都要重算，开关侧边栏、打字都会卡。
+     细颗粒用小格，斑驳用大格（一屏之内不重复），另加几团不平铺的光晕。 */
+  --tex-grain-light: url("textures/grain-light.webp");
+  --tex-grain-dark: url("textures/grain-dark.webp");
+  --tex-foxing: url("textures/foxing.webp");
+  --tex-mottle-light: url("textures/mottle-light.webp");
+  --tex-mottle-dark: url("textures/mottle-dark.webp");
+
+  /* 各层的组合。列表长度固定（主层 5 + 加浓层 5 + 光晕 4），
+     不用的层写 none，这样 background-size 的列表总能一一对上。 */
+  --tex-main:  var(--tex-grain-light), var(--tex-grain-dark), var(--tex-foxing), var(--tex-mottle-light), var(--tex-mottle-dark);
+  --tex-extra: none, none, none, none, none;
+  --tex-glow:
+    radial-gradient(ellipse 55% 9% at 22% 12%, rgb(255 236 190 / .05), transparent),
+    radial-gradient(ellipse 45% 7% at 78% 38%, rgb(0 0 0 / .22), transparent),
+    radial-gradient(ellipse 60% 10% at 35% 66%, rgb(255 236 190 / .04), transparent),
+    radial-gradient(ellipse 50% 8% at 70% 90%, rgb(0 0 0 / .2), transparent);
+  --tex-sizes: 241px, 307px, 853px, 1097px, 1361px;
+  /* 标题栏、侧边栏、窄窗口的状态栏（下面统称「书桌边」）用的纹理：只有细纸纹，没有大斑驳 */
+  --tex-chrome:       var(--tex-grain-light), var(--tex-grain-dark), none, none, none;
+  --tex-chrome-extra: none, none, none, none, none;
+  --chrome-bg:   color-mix(in oklab, var(--sidebar) 82%, black);              /* 比侧边栏再深一档 */
+  --chrome-edge: 1px solid color-mix(in oklab, var(--gold) 26%, transparent); /* 和正文交界的淡金细线 */
+  --lid-mix: 11%;   /* 盖住光标多余部分的那层「盖子」有多亮，跟着纹理档位变，见「光标的高度」 */
+  --tex-veil: 50%;  /* 盖在纹理上面的一层底色，越高纹理越淡；这是默认档「淡」的值，别的档位在「纹理档位」里改成 0 */
+
+  /* ---- Typora 自己的界面变量（侧边栏、弹窗、搜索等） ---- */
+  --bg-color: var(--bg);
+  --text-color: var(--text);
+  --side-bar-bg-color: var(--sidebar);
+  --control-text-color: var(--muted);
+  --control-text-hover-color: var(--text);
+  --item-hover-bg-color: var(--hair);
+  --item-hover-text-color: var(--text);
+  --active-file-bg-color: color-mix(in oklab, var(--gold) 14%, transparent);
+  --active-file-border-color: var(--gold);
+  --active-file-text-color: var(--text);
+  --primary-color: var(--gold);
+  --select-text-bg-color: color-mix(in oklab, var(--ultramarine) 26%, transparent);
+  --search-select-bg-color: var(--gold);   /* 搜索时当前这一处：实心金底、深色字；其他结果是金 45% */
+  --search-select-text-color: var(--bg);
+  --active-toggle-btn-color: color-mix(in oklab, var(--text) 26%, transparent);   /* 搜索框里「区分大小写」等按钮的边 */
+  --window-border: 1px solid var(--hair);
+  --rawblock-edit-panel-bd: var(--surface);
+  --md-char-color: color-mix(in oklab, var(--muted) 72%, transparent);
+  --meta-content-color: var(--muted);
+  --heading-char-color: var(--muted);
+  --blur-text-color: var(--muted);
+  --monospace: var(--font-mono);
+  /* Mermaid：留空并给出 --node-fill，Typora 就用这里的颜色配图。这几个值由 Typora 当文字读走，必须最终是 #rrggbb，不能用 color-mix()。
+     其余细节在下面「Mermaid 图表」一节 */
+  --mermaid-theme: "";
+  --node-fill: var(--surface);
+  --cluster-fill: var(--note-bg);              /* 图里注释的底 */
+  --node-text-color: var(--text);
+  --mermaid-font-family: var(--font-body);
+  --mermaid--gantt-left-padding: 96;           /* 甘特图左边留给分组名的宽度 */
+
+  color-scheme: dark;
+}
+
+/* =========================================================
+   字体
+
+   字体文件在 fumi/fonts/，由 scripts/fetch-fonts.sh 下载生成，不进 Git。
+   文楷、朱雀仿宋、Klee One 这六份大字体用不压缩的 TTF：woff2 每次打开文档都要先解压，要多等半秒以上。其余的很小，用 woff2。
+   授权说明在 fumi/fonts/licenses/：正文、标题和代码（Maple Mono）的字体是 SIL OFL 1.1；花饰用的 FreeSerif 子集是
+   GPLv3 + 字体例外（附 GPL 全文）。都可以随主题分发。
+   家族名都加了「Fumi」前缀，避免和用户自己装的同名字体混用。
+
+   混排的做法：字体栈里 Lora 排第一，但用 unicode-range 只管拉丁字母、数字和西文标点，
+   其余的字自动落到后面的中文字体。中文常用的「——」「……」「·」留给中文字体，
+   弯引号“”‘’交给 Lora（中文笔记多用「」，弯引号基本只出现在英文里）。
+   假名同理，单独交给 Klee One（文楷就是从它改出来的，两者字形一致）。
+   ========================================================= */
+
+@font-face {
+  font-family: "Fumi WenKai";
+  src: url("fonts/LXGWWenKai-Regular.ttf") format("truetype");
+  font-weight: 100 599;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fumi WenKai";
+  src: url("fonts/LXGWWenKai-Medium.ttf") format("truetype");   /* 文楷最粗的一档是 Medium，用来显示加粗 */
+  font-weight: 600 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fumi Zhuque";
+  src: url("fonts/ZhuqueFangsong-Regular.ttf") format("truetype");   /* 技术预览版 v0.212，只有常规体 */
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fumi Kana";   /* 只管假名，正文里的日文例句用它 */
+  src: url("fonts/KleeOne-Regular.ttf") format("truetype");
+  font-weight: 100 599;
+  unicode-range: U+3040-309F, U+30A0-30FF, U+31F0-31FF, U+FF66-FF9F;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fumi Kana";
+  src: url("fonts/KleeOne-SemiBold.ttf") format("truetype");   /* 加粗的假名；不写的话电脑会硬描粗，笔画发糊 */
+  font-weight: 600 900;
+  unicode-range: U+3040-309F, U+30A0-30FF, U+31F0-31FF, U+FF66-FF9F;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fumi Klee";   /* 整套日文，标了 lang="ja" 的段落用它，汉字也换成日文字形 */
+  src: url("fonts/KleeOne-Regular.ttf") format("truetype");
+  font-weight: 100 599;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fumi Klee";
+  src: url("fonts/KleeOne-SemiBold.ttf") format("truetype");   /* Klee One 最粗的一档，用来显示加粗 */
+  font-weight: 600 900;
+  font-display: swap;
+}
+/* 中文斜体：文楷没有斜体，浏览器会固定拉斜约 14 度，比 Lora 斜体（约 4～6 度）斜得多，
+   中文看着像真斜体、英文反而像假的。所以用 scripts/make-oblique.py 把文楷拉斜 7 度，做成真正的斜体文件，
+   声明成 italic，浏览器就直接用它、不再自己拉斜。（CSS 的 oblique 7deg 在 WebKit 里不起作用，中文会直立。）
+   改过字形，按 OFL 不能再用「霞鹜」「LXGW」的名字，文件里的名字是 Fumi Kai Oblique。
+   标了 lang="ja" 的整段日文（Fumi Klee）没做斜体，仍由浏览器拉斜；日文斜体很少见。 */
+@font-face {
+  font-family: "Fumi WenKai";
+  src: url("fonts/FumiKai-Oblique.ttf") format("truetype");
+  font-weight: 100 599;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fumi WenKai";
+  src: url("fonts/FumiKai-MediumOblique.ttf") format("truetype");   /* 斜粗体 */
+  font-weight: 600 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fumi Kana";
+  src: url("fonts/FumiKana-Oblique.woff2") format("woff2");
+  unicode-range: U+3040-309F, U+30A0-30FF, U+31F0-31FF, U+FF66-FF9F;
+  font-style: italic;
+  font-display: swap;
+}
+/* 花饰（二级标题的 ❧、分隔线的 ❦、脚注的 ☜）：GNU FreeFont 的 FreeSerif 只截了 ❧ ☙ ❦ ☜ 四个字（2KB），授权是 GPLv3 + 字体例外，见 licenses/FreeFont-NOTICE.txt */
+@font-face {
+  font-family: "Fumi Hedera";
+  src: url("fonts/FreeSerif-Hedera.woff2") format("woff2");
+  unicode-range: U+2619, U+261C, U+2766-2767;
+  font-display: swap;
+}
+/* 代码字体 Maple Mono（OFL，v7.9，只要西文版）：只管拉丁字母、数字、西文标点，以及箭头、制表符（代码里画树、画框用）。
+   中文常用的「——」「……」留给文楷。粗体、斜体给源代码模式用，代码块只用常规体 */
+@font-face { font-family: "Fumi Maple"; src: url("fonts/MapleMono-Regular.woff2") format("woff2"); font-weight: 100 599; font-style: normal;
+  unicode-range: U+0020-007E, U+00A0-00B6, U+00B8-024F, U+2013, U+2018-201F, U+2190-21FF, U+2500-259F; font-display: swap; }
+@font-face { font-family: "Fumi Maple"; src: url("fonts/MapleMono-Bold.woff2") format("woff2"); font-weight: 600 900; font-style: normal;
+  unicode-range: U+0020-007E, U+00A0-00B6, U+00B8-024F, U+2013, U+2018-201F, U+2190-21FF, U+2500-259F; font-display: swap; }
+@font-face { font-family: "Fumi Maple"; src: url("fonts/MapleMono-Italic.woff2") format("woff2"); font-weight: 100 599; font-style: italic;
+  unicode-range: U+0020-007E, U+00A0-00B6, U+00B8-024F, U+2013, U+2018-201F, U+2190-21FF, U+2500-259F; font-display: swap; }
+@font-face { font-family: "Fumi Maple"; src: url("fonts/MapleMono-BoldItalic.woff2") format("woff2"); font-weight: 600 900; font-style: italic;
+  unicode-range: U+0020-007E, U+00A0-00B6, U+00B8-024F, U+2013, U+2018-201F, U+2190-21FF, U+2500-259F; font-display: swap; }
+/* 源代码模式：加粗里的 * _ ` ~ 用常规粗细，字比符号重 */
+@font-face { font-family: "Fumi Marks"; src: url("fonts/MapleMono-Regular.woff2") format("woff2"); font-weight: 700; unicode-range: U+2A, U+5F, U+60, U+7E; font-display: swap; }
+/* 代码里的汉字和假名：一律用文楷 Medium，常规体放在 Maple 旁边显得细、发灰。
+   假名不用 Klee One：文楷的假名就是从 Klee One 改出来的，Medium 的粗细和 Klee One 半粗体几乎一样，又是同一个文件。
+   假名本来比汉字小一圈，放大 8%。都是主题里已有的文件，不增加体积 */
+@font-face { font-family: "Fumi Code Kai"; src: url("fonts/LXGWWenKai-Medium.ttf") format("truetype"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fumi Code Kai"; src: url("fonts/FumiKai-MediumOblique.ttf") format("truetype"); font-weight: 100 900; font-style: italic; font-display: swap; }
+@font-face { font-family: "Fumi Code Kana"; src: url("fonts/LXGWWenKai-Medium.ttf") format("truetype"); font-weight: 100 900; font-style: normal;
+  size-adjust: 108%; unicode-range: U+3040-309F, U+30A0-30FF, U+31F0-31FF, U+FF66-FF9F; font-display: swap; }
+@font-face { font-family: "Fumi Code Kana"; src: url("fonts/FumiKana-Oblique.woff2") format("woff2"); font-weight: 100 900; font-style: italic;
+  size-adjust: 108%; unicode-range: U+3040-309F, U+30A0-30FF, U+31F0-31FF, U+FF66-FF9F; font-display: swap; }
+/* 行内代码里的汉字、假名：行内代码整体是正文的 .86 倍，对英文刚好（Maple Mono 的小写字母本来就高，
+   .86 倍时和 Lora 一样高），汉字却实打实小了一圈。所以汉字、假名单独放大 116.28%（= 1 ÷ .86），和正文的字一样大。
+   用常规体（和正文同一款字），加粗、斜体照正文的文件走。都是已有的文件，不增加体积 */
+@font-face { font-family: "Fumi Inline Kai"; src: url("fonts/LXGWWenKai-Regular.ttf") format("truetype"); font-weight: 100 599; font-style: normal; size-adjust: 116.28%; font-display: swap; }
+@font-face { font-family: "Fumi Inline Kai"; src: url("fonts/LXGWWenKai-Medium.ttf") format("truetype"); font-weight: 600 900; font-style: normal; size-adjust: 116.28%; font-display: swap; }
+@font-face { font-family: "Fumi Inline Kai"; src: url("fonts/FumiKai-Oblique.ttf") format("truetype"); font-weight: 100 599; font-style: italic; size-adjust: 116.28%; font-display: swap; }
+@font-face { font-family: "Fumi Inline Kai"; src: url("fonts/FumiKai-MediumOblique.ttf") format("truetype"); font-weight: 600 900; font-style: italic; size-adjust: 116.28%; font-display: swap; }
+@font-face { font-family: "Fumi Inline Kana"; src: url("fonts/KleeOne-Regular.ttf") format("truetype"); font-weight: 100 599; font-style: normal;
+  size-adjust: 116.28%; unicode-range: U+3040-309F, U+30A0-30FF, U+31F0-31FF, U+FF66-FF9F; font-display: swap; }
+@font-face { font-family: "Fumi Inline Kana"; src: url("fonts/KleeOne-SemiBold.ttf") format("truetype"); font-weight: 600 900; font-style: normal;
+  size-adjust: 116.28%; unicode-range: U+3040-309F, U+30A0-30FF, U+31F0-31FF, U+FF66-FF9F; font-display: swap; }
+@font-face { font-family: "Fumi Inline Kana"; src: url("fonts/FumiKana-Oblique.woff2") format("woff2"); font-style: italic;
+  size-adjust: 116.28%; unicode-range: U+3040-309F, U+30A0-30FF, U+31F0-31FF, U+FF66-FF9F; font-display: swap; }
+
+/* 日文优先时，代码里的汉字、假名都用 Klee One：代码块用半粗体，行内代码用常规体并放大，理由同上 */
+@font-face { font-family: "Fumi Code Klee"; src: url("fonts/KleeOne-SemiBold.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Fumi Inline Klee"; src: url("fonts/KleeOne-Regular.ttf") format("truetype"); font-weight: 100 599; size-adjust: 116.28%; font-display: swap; }
+@font-face { font-family: "Fumi Inline Klee"; src: url("fonts/KleeOne-SemiBold.ttf") format("truetype"); font-weight: 600 900; size-adjust: 116.28%; font-display: swap; }
+
+/* 空行里撑出光标高度用的空白字体，由 scripts/make-caret-font.py 生成，用法见「光标的高度」 */
+@font-face { font-family: "Fumi Caret"; src: url("data:font/woff2;base64,d09GMgABAAAAAAEoAAoAAAAAAmQAAADiAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAoBLAE2AiQDCAsGAAQgBWkHIBvSAQA+DHCH1cDvkKpt1Hsab53WKxR6kNA3/CfiIbo338zu1UJHpXKLlqYc0jCGGuDXGyrX47v0Ox45JMUjy38lguRxHe6BB8h9GVDvXwALTXX6bS8RUmzd4DigCUcdfBlklIVn3BacxwX2lE0TDU0o/xVFE2mpKD8JeByF9Xqrp66MgPjPsAaJgqUisFSd0VaFtF4Hb+DfLVAkqKh6QiD4uqwrlF/44VAAFAmCBas0gAAAJGgQSAAJAIDqQYDQR4DU0VdE7QlLsxzT2OED25+h/a9GNUnBauJVOOmZVGDaPBM=") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Fumi Caret Heading"; src: url("data:font/woff2;base64,d09GMgABAAAAAAEwAAoAAAAAAnwAAADoAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAoBLAE2AiQDCAsGAAQgBYEBByAb6gEArgZs1zKp0zZk6SRyHw1pLvK0bJg/GQ/RuO/N7H74wAaGdE2q8UKqlwC9bULTc3xLvuMJigjZEJ2/HID8hw04DUMIkHe8Hmbz65vdDY5DWnixwZdlHGUQnmweFxh8T9lMkYlC8X2L4jvSUEmeEbDTClhYQPf/j5T7ECCuc1gAiYIpRWBKtYGmKqSFBXy8gZ53gSJBxaqLQHD9Lb2hXMKFzCgAigRBg1G+AQEASPCNQAJIAABUmwKECQRILROKqB1hxXzOaWjreCsvQ8d8sOzrUT8HtkoiB1Rzg5xyyqQnCBfWpdpBAA==") format("woff2"); font-weight: 100 900; }
+
+/* Lora 是可变字体，一个文件包含 400–700 所有粗细；size-adjust 把它调到和文楷的英文一样大 */
+@font-face {
+  font-family: "Fumi Lora";
+  src: url("fonts/Lora.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  size-adjust: 98%;
+  unicode-range: U+0020-007E, U+00A0-00B6, U+00B8-00FF, U+0100-024F, U+2013, U+2018-201F, U+2032-2033, U+20AC;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fumi Lora";
+  src: url("fonts/Lora-Italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  size-adjust: 98%;
+  unicode-range: U+0020-007E, U+00A0-00B6, U+00B8-00FF, U+0100-024F, U+2013, U+2018-201F, U+2032-2033, U+20AC;
+  font-display: swap;
+}
+
+/* 日文优先（--main-language: japanese）：汉字、假名都先找 Klee One，它没有的字（多半是简体字）才落到文楷。
+   样式查询查的是父元素，所以写在 body 上；从别的变量算出来的几个（--monospace 等）也要在这里重写，不然还是按中文的算 */
+@container style(--main-language: japanese) {
+  body {
+    --font-body: var(--font-ja);
+    --font-heading: var(--font-ja);
+    --heading-weight: 600;   /* Klee One 常规体笔画细，当标题没有分量，用半粗体 */
+    --font-code: "Fumi Maple", "Fumi Code Klee", "Fumi Code Kai", Menlo, monospace;
+    --font-mono: "Fumi Maple", "Fumi Klee", "Fumi WenKai", Menlo, monospace;
+    --font-code-inline: "Fumi Maple", "Fumi Inline Klee", "Fumi Inline Kai", Menlo, monospace;
+    --font-source-heading: var(--font-mono);
+    --font-math: "Fumi Klee", "Fumi WenKai", serif;
+    --monospace: var(--font-mono);
+    --mermaid-font-family: var(--font-body);
+  }
+}
+
+/* =========================================================
+   窗口与纹理
+   ========================================================= */
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 注意：Typora 的 body 里全是绝对定位的元素，body 自己的高度是 0。
+   在 Typora 里实测，把上层元素设成透明、指望露出 html / body 的纹理是不行的，
+   露出来的只是纯色。所以需要纹理的地方，都把纹理挂在那个元素自己身上（或垫一层 fixed 的伪元素）。 */
+html { color: var(--text); }
+
+/* ---- 纹理 ----
+   分两种挂法：
+
+   1. 正文（跟着滚动）
+      不能用 background-attachment: local 挂在滚动容器上：Typora 把正文栏 #write 单独提成一个图层
+      （transform: translateZ(0)），滚动时文字直接平移，而滚动容器的背景要重画，纹理会慢一拍、不跟手。
+      所以纹理挂在「和文字同一个图层、一起平移」的伪元素上：
+      - 正文模式：#write::before，左右撑满整个窗口宽度，上下和全文一样高；
+      - 源代码模式：.CodeMirror-sizer::before（它和全文一样高）。
+
+   2. 窗口四周和侧边栏（不滚动）
+      窗口顶上的标题栏（titlebar）、窄窗口时底下的状态栏（footer），以及侧边栏、大纲弹出框，
+      都不在正文的滚动区里。它们的纹理挂在各自的背景上，用 background-attachment: fixed
+      对齐到窗口。标题栏、侧边栏、状态栏用的是「书桌边」材质，见下面。
+
+   每块的最上面一层是「面纱」：一层和底色相同、半透明的颜色，用来把纹理调淡（见 --tex-veil）。 */
+#write::before,
+#typora-source .CodeMirror-sizer::before {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--bg) var(--tex-veil), transparent), color-mix(in oklab, var(--bg) var(--tex-veil), transparent)),
+    var(--tex-main), var(--tex-extra), var(--tex-glow);
+  background-size: 100% 100%, var(--tex-sizes), var(--tex-sizes), 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+}
+
+/* 正文之外的几块，纹理都用 background-attachment: fixed 对齐到窗口。
+   往下挪一个标题栏的高度：正文的纹理是从标题栏下面开始画的，这样两边的起点一致。 */
+body,
+titlebar,
+#typora-sidebar,
+#md-searchpanel,
+.mac-seamless-mode #typora-source::before,
+#toc-dropmenu {
+  --veil-color: var(--bg);
+  --tex-a: var(--tex-main);
+  --tex-b: var(--tex-extra);
+  background-color: var(--veil-color);
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--veil-color) var(--tex-veil), transparent), color-mix(in oklab, var(--veil-color) var(--tex-veil), transparent)),
+    var(--tex-a), var(--tex-b);
+  background-size: 100% 100%, var(--tex-sizes), var(--tex-sizes);
+  background-position: 0 0, 0 var(--tb), 0 var(--tb), 0 var(--tb), 0 var(--tb), 0 var(--tb),
+                       0 var(--tb), 0 var(--tb), 0 var(--tb), 0 var(--tb), 0 var(--tb);
+  background-attachment: fixed;
+  --tb: var(--title-bar-height, 0px);
+}
+#toc-dropmenu { --veil-color: var(--surface); }
+
+/* ---- 书桌边：标题栏、侧边栏、窄窗口的状态栏 ----
+   正文纹理跟着滚动，这几块不动，交界处的花纹注定对不上（见文件开头的 --texture-motion）。
+   所以干脆不追求无缝，把它们做成另一种材质：更深、只有细纸纹，交界加一条淡金细线，
+   侧边栏再带一点投影，看起来像书页压在书桌边上，接缝成了一条刻意的「边」。 */
+titlebar,
+#typora-sidebar,
+#md-searchpanel,
+.mac-seamless-mode #typora-source::before {
+  --veil-color: var(--chrome-bg);
+  --tex-a: var(--tex-chrome);
+  --tex-b: var(--tex-chrome-extra);
+}
+titlebar { border-bottom: var(--chrome-edge); box-sizing: border-box; }
+/* 标题栏高度：Typora 定的是 28px，macOS 26 把文件名和红绿灯放低了一点，加到 32px 才上下居中。
+   这个类名是 Typora 起的，Mac 上都有，不是只指 macOS 11。查找栏、快速打开等都按这个变量算位置 */
+.mac-os-11 { --title-bar-height: 32px; }
+#typora-sidebar {
+  border: 0;
+  border-right: var(--chrome-edge);
+  box-shadow: 3px 0 10px rgb(0 0 0 / .35);
+  z-index: 3;   /* 盖在正文区上面，投影才露得出来 */
+}
+
+/* ---- 开关侧边栏的滑动 ----
+   Typora 默认让侧边栏从屏幕左边 60000px 外花 .4 秒移进来（前面约 .38 秒都看不见），正文跟着一帧一帧重排，又慢又卡。
+   改成：正文一次排到新位置，再用位移从旧位置滑过去；侧边栏贴着屏幕边滑进来，两边同一条曲线，像把书页推开。
+   位移由显卡做，滑动中不重排、不重画。
+
+   - 正文：打开时 left 往回退 --shift、translate 往前推 --shift，两者抵消，停下来的位置和 Typora 原来一样；
+     只有 translate 有过渡，所以看到的是滑动。收起时反过来。
+   - 正文区不缩窄，改用内边距让出侧边栏的位置，滑动时才不会露出没有纸纹的底。
+   - 收起时，先滑出去再把侧边栏放回 60000px 外；里面的文件树、大纲也留到滑完再藏。
+   - 只管 Mac：Windows 版要靠原来那段动画的开始、结束事件通知窗口重排。 */
+@media screen {
+  .html-for-mac { --slide-time: .3s; --slide-ease: cubic-bezier(.4, 0, .2, 1); }
+  .html-for-mac content, .html-for-mac titlebar { transition: none; }
+  .html-for-mac.pin-outline titlebar { left: 0; }
+  .html-for-mac.pin-outline content { left: 0; padding-left: var(--sidebar-width); }
+
+  .html-for-mac #typora-sidebar {
+    transform: translateX(calc(-100% - 14px));   /* 多退 14px，把右边的投影也藏住 */
+    transition: transform var(--slide-time) var(--slide-ease), left 0s var(--slide-time);
+  }
+  .html-for-mac.pin-outline #typora-sidebar { transform: none; transition: transform var(--slide-time) var(--slide-ease), left 0s; }
+  .html-for-mac #typora-sidebar :is(#file-library, #file-info-content, .outline-children) { transition: display var(--slide-time) allow-discrete; }
+
+  .html-for-mac #write {
+    --shift: round(down, calc(var(--sidebar-width) / 2), 1px);   /* 正文栏居中，侧边栏打开后正好右移它的一半。取整，免得字发虚 */
+    transition: translate var(--slide-time) var(--slide-ease), padding-top .4s ease-out;   /* 后一项是 Typora 自己的：打开查找栏时往下让 */
+  }
+  .html-for-mac.pin-outline #write { left: calc(-1 * var(--shift)); translate: var(--shift); }
+  #typora-sidebar-resizer.dragging ~ content #write { transition: none; }   /* 拖侧边栏边缘时要跟手 */
+}
+/* 窗口窄、正文撑满时，左边缘移动的是整个侧边栏的宽度（「自适应」宽度也一样，见下面「正文宽度档位」） */
+@media screen and (max-width: 1000px) { .html-for-mac #write { --shift: var(--sidebar-width); } }
+/* 刚开窗口的第一秒（Typora 标着 no-animation），或系统设了「减弱动态效果」：直接到位 */
+.html-for-mac.no-animation { --slide-time: 0s; }
+@media (prefers-reduced-motion: reduce) { .html-for-mac { --slide-time: 0s; } }
+
+/* 底部状态栏：窗口窄的时候（Typora 的规则是宽度 < 1000px，或侧边栏打开且 < 1270px），
+   正文区在状态栏上方就结束了，状态栏是一条单独的实心条，这时也做成书桌边；
+   窗口宽的时候状态栏是透明的、浮在正文上，保持 Typora 默认，不动它。 */
+@media (max-width: 1000px) {
+  footer.ty-footer {
+    background: inherit;   /* 从 body 继承整套背景（含 fixed），再换成书桌边的材质 */
+    --veil-color: var(--chrome-bg);
+    --tex-a: var(--tex-chrome);
+    --tex-b: var(--tex-chrome-extra);
+    background-color: var(--veil-color);
+    background-image:
+      linear-gradient(color-mix(in oklab, var(--veil-color) var(--tex-veil), transparent), color-mix(in oklab, var(--veil-color) var(--tex-veil), transparent)),
+      var(--tex-a), var(--tex-b);
+    border-top: var(--chrome-edge);
+  }
+}
+@media (max-width: 1270px) {
+  .pin-outline footer.ty-footer {
+    background: inherit;
+    --veil-color: var(--chrome-bg);
+    --tex-a: var(--tex-chrome);
+    --tex-b: var(--tex-chrome-extra);
+    background-color: var(--veil-color);
+    background-image:
+      linear-gradient(color-mix(in oklab, var(--veil-color) var(--tex-veil), transparent), color-mix(in oklab, var(--veil-color) var(--tex-veil), transparent)),
+      var(--tex-a), var(--tex-b);
+    border-top: var(--chrome-edge);
+  }
+}
+
+/* 侧边栏底部那一条：Typora 默认 background: inherit，会把侧边栏的纹理原样继承过来；
+   因为是 fixed，和侧边栏的纹理正好对齐，所以不用管底色（边线见「侧边栏」） */
+
+/* 纹理档位 */
+@container style(--texture-level: off) {
+  body {
+    --tex-main: none, none, none, none, none;
+    --tex-chrome: none, none, none, none, none;
+    --tex-glow: none, none, none, none;
+  }
+}
+@container style(--texture-level: grain) {
+  body {
+    --tex-main: var(--tex-grain-light), var(--tex-grain-dark), none, none, none;
+    --tex-glow: none, none, none, none;
+  }
+}
+@container style(--texture-level: grain) or style(--texture-level: standard) or style(--texture-level: heavy) {
+  body { --tex-veil: 0%; }
+}
+/* 光标的盖子要比纸面最亮处略亮一点，纹理越浓越亮（见「光标的高度」） */
+@container style(--texture-level: off) { body { --lid-mix: 0%; } }
+@container style(--texture-level: standard) { body { --lid-mix: 19%; } }
+@container style(--texture-level: heavy) { body { --lid-mix: 34%; } }
+/* 纹理静止：关掉跟着滚动的那一层，正文区改成透明，露出下面 body::before 那张不动的纸。
+   滚动时纹理不用重画，比跟着滚动还省事。 */
+@container style(--texture-motion: still) {
+  /* 静止时三块本来就能无缝连成一片，书桌边的材质和细线都不要了，用回和正文同一张纸 */
+  body {
+    --tex-scroll-display: none;
+    --tex-still-display: block;
+    --tex-chrome: var(--tex-main);
+    --tex-chrome-extra: var(--tex-extra);
+    --chrome-bg: var(--bg);
+    --chrome-edge: 0 solid transparent;
+  }
+  content, #write { background: transparent !important; }
+  #typora-sidebar { --veil-color: var(--sidebar); box-shadow: none; }
+}
+/* 静止的那张纸：一个铺满窗口、不动的图层，垫在正文区下面。
+   纹理和标题栏、侧边栏一样是 fixed、同样的偏移，所以三者完全对齐。 */
+body::before {
+  content: "";
+  display: var(--tex-still-display, none);
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: inherit;
+}
+
+@container style(--texture-level: heavy) {
+  body {
+    /* 同样的五层再叠一遍，颗粒和斑驳都更明显 */
+    --tex-extra: var(--tex-grain-light), var(--tex-grain-dark), var(--tex-foxing), var(--tex-mottle-light), var(--tex-mottle-dark);
+    --tex-chrome-extra: var(--tex-grain-light), var(--tex-grain-dark), none, none, none;
+  }
+}
+
+content {
+  background-color: var(--bg);
+  overflow-x: hidden;   /* 纹理层比正文栏宽，横向多出来的部分裁掉，不出现横向滚动条 */
+}
+
+#write::before {
+  content: "";
+  display: var(--tex-scroll-display, block);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--bg);   /* 看着和不写一样；纸面不透明，光标的盖子才混得出来（见「光标的高度」） */
+}
+
+#typora-source .CodeMirror-sizer::before {
+  content: "";
+  display: var(--tex-scroll-display, block);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+::selection { background: var(--select-text-bg-color); }
+
+/* =========================================================
+   正文
+   ========================================================= */
+
+#write {
+  background: transparent;   /* Typora 默认给正文栏填了底色，会挡住纹理 */
+  /* 自己的图层 + 独立的层叠上下文：纹理伪元素（z-index: -1）留在正文下面，又不会掉到窗口背景后面 */
+  transform: translateZ(0);
+  isolation: isolate;
+  /* 宽度用 rem，跟着字号一起缩放：Typora「偏好设置 → 外观 → 字体大小」改的是 html 的字号，
+     字调大了栏也跟着变宽，每行的字数不变（16px 时 53.75rem = 860px，约 53 个汉字）。
+     窗口不够宽时 max-width 不起作用，照样随窗口收窄 */
+  max-width: 53.75rem;
+  padding-top: 48px;
+  padding-bottom: 120px;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.8;
+  color: var(--text);
+}
+
+@media only screen and (min-width: 1400px) {
+  #write { max-width: 57.5rem; }   /* 16px 时 920px */
+}
+
+/* 文末留白：在长文章末尾写作时，能把最后一行拖离窗口底边。
+   最多留一整屏（窗口高减去标题栏），再多就是拖过头的空白。
+   打字机模式由 Typora 自己算上下留白，不插手；导出的网页和长图末尾也不需要这段空白，仍用上面的 120px。
+   源代码模式的打字机留白是行内样式，本来就盖过这里 */
+body:not(.ty-on-typewriter-mode, .typora-export) #write { padding-bottom: max(120px, min(var(--page-end), 100vh - var(--title-bar-height, 0px))); }
+#typora-source .CodeMirror-lines { padding-bottom: max(60px, min(var(--page-end), 100vh - var(--title-bar-height, 0px))); }
+
+/* 源代码模式的标准宽度：Typora 默认 800px，同样改成跟着字号缩放 */
+#typora-source .CodeMirror-lines { max-width: 50rem; }
+/* 打开查找栏时往下让，不然第一行被盖住，而且滚不出来（正文模式 Typora 自己会让，源代码模式不会） */
+@media screen {
+  .on-search-panel-open #typora-source .CodeMirror-lines { padding-top: 54px; }
+  .on-replace-panel-open #typora-source .CodeMirror-lines { padding-top: 89px; }
+}
+
+/* 正文宽度档位（源代码模式的宽度由 .CodeMirror-lines 决定，一起调） */
+@container style(--page-width: wide) {
+  #write { max-width: 75rem; }   /* 16px 时 1200px */
+  #typora-source .CodeMirror-lines { max-width: 75rem; }
+}
+@container style(--page-width: full) {
+  /* 撑满窗口，两边留出随窗口变化的边距（窄窗口 30px，宽屏最多 96px） */
+  #write {
+    max-width: none;
+    padding-left: clamp(30px, 5vw, 96px);
+    padding-right: clamp(30px, 5vw, 96px);
+  }
+  .html-for-mac #write { --shift: var(--sidebar-width); }
+  #typora-source .CodeMirror-lines { max-width: none; }
+}
+
+#write { font-variant-numeric: lining-nums; }   /* 等高数字：夹在中文里不一跳一跳 */
+#write table { font-variant-numeric: lining-nums tabular-nums; }   /* 表格里的数字等宽，竖着能对齐 */
+
+/* 标了日文的段落：汉字也用日文字形（不标的话，日文句子里只有假名换成 Klee One） */
+#write [lang|="ja"] { font-family: var(--font-ja); }
+
+#write p { margin: .8em 0; }
+
+/* 光标的高度：每一行都一样，和字差不多高（16px 字号时约 22px）。
+   Mac 版 Typora（WebKit）画光标：底边是这一行内容的底边；顶端在每段第一行是字的顶端，从第二行起是上一行内容的底边，把行距也算了进去，
+   所以折行后的光标天生比第一行长。分两步改：
+   一、用行内的上下内边距（算内容，不参与排版）把第一行的光标定到要的高度；
+   二、把行与行之间那截光标藏起来。正文用「盖子」，盖不了的地方用「遮罩」，写在下面的 @media screen 里。
+   内边距要比露出来的那截再往下伸一点（.3em），让下一行光标的顶端落在空隙中间：WebKit 把光标的边取整到像素，盖子和遮罩不取整，
+   两边刚好对齐的话会漏出半个像素，看着是光标上方多一个小点。
+   两种做法都要一直带着，不能只加在正在写的那一段（.md-focus）：Typora 点击后约 .2 秒、按键则要等松开才加这个类，光标会先长后短，一帧一个样。
+   所以光标的样子不能跟任何编辑状态的类名挂钩 */
+#write :is(p, td, th, .md-def-footnote) .md-plain { padding-block: 0 .3em; }
+#write :is(.md-p, .td-span):not(:has(*))::after { padding-block: 0 .1em; }   /* 刚打出第一个字、还没有盖子的那一瞬间，见下面「空行」 */
+/* 警示块的标签占了第一行，正文总从第二行开始：标签的底边要落在两行之间的空隙里。再低会碰到正文那行，标签的光标下面多一个小点 */
+#write .md-alert-text { padding-bottom: .42em; }
+/* 标题有自己的金线和花饰，不能遮，用系统画的高度：第一行和字一样高，折行后只长两三像素 */
+/* 空行：不管的话只有 20px，打第一个字时会突然变长。
+   一个字都没有时，光标只看第一个字体本身的高度，内边距不管用，所以换成只有空白的 Fumi Caret（高度合适，基线和 Lora 一样，圆点和表格不会跳）；
+   （这个字体由 scripts/make-caret-font.py 生成。）刚打出第一个字的约 .1 秒里，字还没包上 .md-plain，靠行尾这个看不见的字撑到一样高 */
+#write :is(.md-p, .td-span, h1, h2, h3, h4, h5, h6):not(:has(*))::after { content: "\200B"; }
+.html-for-mac #write :is(.md-p, .td-span):empty { font-family: "Fumi Caret", var(--font-body); }
+.html-for-mac #write :is(h1, h2, h3, h4, h5, h6):empty { font-family: "Fumi Caret Heading", var(--font-body); }
+/* Typora 把 :scroll: 这样写的表情抬高了 1.5px，和直接打的表情不齐 */
+#write .md-emoji-span::before { vertical-align: baseline; }
+/* 藏起来的 <br> 用的是代码字体，会把下一行撑高 2px，行距不匀，和盖子、遮罩对不上 */
+#write .md-br { font-family: inherit; }
+/* 光标进到 HTML 写法里时露出的标签（<i> 等）也是代码字体，同样不让它撑高这一行 */
+#write :is(.md-p, .td-span) .md-raw-inline { line-height: 0; }
+@media screen {
+  /* 一行的高度取整到像素：WebKit 就是这么排的（28.8px 实际排成 28px），不取整的话往下几行会越错越多 */
+  .html-for-mac #write :is(.md-p, .td-span, .md-def-footnote) {
+    --row: round(down, 1lh, 1px);
+    --top: calc((var(--row) - 1.25em) / 2 - .5px);   /* 每一行里，光标从哪儿开始露：字的顶端 */
+    --show: calc(1.33em + .8px);   /* 露多高：比字的高度（1.25em）多一点 */
+  }
+
+  /* 新起一条带圆点的空行：WebKit 不把光标居中，从段落的顶边画起，会高出 3px 多。把一行拆成上下留白加光标的高度，光标就落在正中间；
+     加起来仍是一整行，圆点和下面的内容都不动。圆点也按列表项的行高算，所以行高要写在 li 上 */
+  .html-for-mac #write ul > li:not(.md-task-list-item):has(> .md-p:empty:only-child) {
+    --gap: round(.2em, 1px);
+    line-height: calc(round(down, 1.8em, 1px) - 2 * var(--gap));
+  }
+  .html-for-mac #write ul > li:not(.md-task-list-item) > .md-p:empty:only-child { --row: round(down, 1.8em, 1px); padding-block: var(--gap); }
+
+  /* ① 盖子：正文、列表、引用、警示块、脚注。
+     光标由段落画在最下层，字提到最上层，中间夹一层盖子，按行盖住空隙。盖子用 darken 混合，只把比它亮的东西压暗：
+     纸面本来就暗，看不出变化；光标很亮，压到和纸面差不多。盖子在字的下面，怎么算都切不到字。
+     盖子的颜色要比纸面最亮处略亮：太暗会压掉纸纹，太亮会看见光标的残影。--lid-mix 按纹理浓淡定（见「纹理档位」）；
+     引用、警示块有自己的底色，盖子照同样的配方跟着叠一层，改它们的底色时这里也要改 */
+  .html-for-mac #write {
+    --lid-0: color-mix(in srgb, var(--text) var(--lid-mix), var(--bg));
+    --lid: var(--lid-0);
+  }
+  .html-for-mac #write blockquote { --lid-1: color-mix(in srgb, var(--text) 7%, var(--lid-0)); --lid: var(--lid-1); --lid-around: var(--lid-1); }
+  .html-for-mac #write blockquote blockquote { --lid-2: color-mix(in srgb, var(--text) 7%, var(--lid-1)); --lid: var(--lid-2); --lid-around: var(--lid-2); }
+  .html-for-mac #write blockquote blockquote blockquote { --lid: color-mix(in srgb, var(--text) 7%, var(--lid-2)); --lid-around: var(--lid); }
+  .html-for-mac #write .md-alert { --lid: color-mix(in srgb, var(--alert) 7%, var(--lid-around, var(--lid-0))); }
+
+  .html-for-mac #write :is(.md-p, .md-def-footnote) { position: relative; }
+  .html-for-mac #write :is(.md-p, .md-def-footnote) > * { position: relative; z-index: 2; }
+  /* 挂在 ::after 上：段落的 ::before 是有序列表的编号，脚注的是上方的短线。
+     :has(*) 把空行和刚打出第一个字的时候让出来，那时 ::after 是上面说的零宽字符 */
+  .html-for-mac #write .md-p:has(*)::after,
+  .html-for-mac #write .md-def-footnote::after {
+    content: ""; display: var(--lid-on, block);
+    position: absolute; z-index: 1; padding: 0; pointer-events: none;
+    inset: 0 -2px -3px;   /* 四边多伸一点，不然最后一行的光标底下会漏出 1px */
+    background: linear-gradient(var(--lid) var(--top), transparent 0 calc(var(--top) + var(--show)), var(--lid) 0) left 0 bottom 3px / 100% var(--row);
+    mix-blend-mode: darken;
+  }
+  .html-for-mac #write .md-def-footnote::after { top: calc(.55em + 1px); }   /* 让出上方的短线 */
+  /* 警示块的标签是 1.1 倍字号，那一行比正文高：它用自己的盖子，正文的从第二行开始铺 */
+  .html-for-mac #write .md-p:has(> .md-alert-text) { --label-row: round(down, 1.98em, 1px); }   /* 1.1 倍字号 × 1.8 倍行距 */
+  .html-for-mac #write .md-p:has(> .md-alert-text)::after { top: var(--label-row); }
+  .html-for-mac #write .md-p:has(> .md-alert-text)::before {
+    content: ""; display: var(--lid-on, block);
+    position: absolute; z-index: 1; pointer-events: none;
+    inset: 0 -2px auto; height: var(--label-row);
+    background: linear-gradient(transparent calc(var(--label-row) / 2 + .775em), var(--lid) 0);
+    mix-blend-mode: darken;
+  }
+  /* 图片、注音、改过字号的字会把所在的行撑高，各行不等高，盖子对不上，这种段落不盖（折行后的光标仍和行距一样高） */
+  .html-for-mac #write :is(.md-p, .md-def-footnote):has(img, ruby, big, font[size], [style*="font-size"]) { --lid-on: none; }
+
+  /* ② 遮罩：把整段连光标带字按行裁开，所以高一点的内容要开例外。只用在盖子不管用的地方，它们自成一层，盖子混合时取不到纸面，会出条纹：
+     表格；「纹理静止」时的正文（纸在 #write 外面）；专注模式（没在写的段落是半透明的） */
+  .html-for-mac #write :is(td, th), .on-focus-mode #write { --caret-by: mask; }
+  @container style(--texture-motion: still) { #write { --caret-by: mask; } }
+  @container style(--caret-by: mask) {
+    .html-for-mac #write :is(.md-p, .md-def-footnote) { --lid-on: none; }
+    /* 行内代码、按键的框收紧到和字差不多高，再高会被切掉上下边 */
+    .html-for-mac #write :is(.md-p, .td-span, .md-def-footnote) { --code-pad: .075em .2em 0; --kbd-pad: .025em .45em .05em; }
+    /* 会高出一行的内容不能遮，不然会被切掉：图片、注音、改过字号的字、高的公式（折行后的光标仍和行距一样高）。
+       一行里容得下的公式是基线以上 2.1ex、以下 .88ex；总高写在 height 里，往下伸多少写在 vertical-align 里，
+       所以 2ex 以内的都行，2.1–2.7ex 的要往下伸 .5–.8ex 才行，其余一律不遮 */
+    .html-for-mac #write :is(.md-p, .td-span, .md-def-footnote):not(:has(img, ruby, big, font[size], [style*="font-size"],
+      mjx-container svg:not([height^="0."], [height^="1."], [height^="2.0"],
+        [height^="2."]:not([height^="2.8"], [height^="2.9"]):is([style*="-0.5"], [style*="-0.6"], [style*="-0.7"], [style*="-0.8"])))) {
+      --cap: 0px;   /* 顶上多高不遮：警示块的标签、脚注上方的短线 */
+      -webkit-mask:
+        linear-gradient(#000, #000) top / 100% var(--cap) repeat-x,
+        linear-gradient(transparent var(--top), #000 0 calc(var(--top) + var(--show)), transparent 0) bottom / 100% var(--row) repeat;
+    }
+    .html-for-mac #write .md-p:has(> .md-alert-text) { --cap: 1.62em; }
+    /* 斜体的 f、p 这类字的尾巴会伸出段落的边：左右各放宽一点，字的位置不变 */
+    .html-for-mac #write :is(.md-p:not(:empty), .td-span) { margin-inline: -.25em; padding-inline: .25em; }
+    .html-for-mac #write .td-span { box-sizing: content-box; }   /* 它的宽度写死是 100%，内边距要算在外面 */
+    /* 圆点和编号画在段落左边外面，遮罩会把它们切掉：把段落的框往左扩出去，字的位置不变。
+       平时就扩好，不能等点进来才扩，不然点下去的一瞬间框变了，光标会落偏四个字。勾选框不在段落里，不用扩，扩了反而点不到 */
+    .html-for-mac #write li:not(.md-task-list-item) > .md-p { margin-left: -4em; padding-left: 4em; }
+    .html-for-mac #write .md-def-footnote { --cap: calc(.55em + 1px); --top: calc((var(--row) - 1.25em) / 2 - 1px); --show: calc(1.33em + 1px); }   /* 字小，代码框的 1px 边线相对更占地方 */
+    /* 有分数这类往下伸得多的公式：这一段的口子开大一点，段里的光标一起高 3px */
+    .html-for-mac #write :is(.md-p, .td-span, .md-def-footnote):has(mjx-container svg:is([style*="-0.67"], [style*="-0.68"], [style*="-0.69"], [style*="-0.7"], [style*="-0.8"])) {
+      --top: calc((var(--row) - 1.25em) / 2 - .06em); --show: 1.5em;
+    }
+    .html-for-mac #write :is(.md-p, .td-span, .md-def-footnote):has(mjx-container svg:is([style*="-0.67"], [style*="-0.68"], [style*="-0.69"], [style*="-0.7"], [style*="-0.8"])) .md-plain { padding-block: .06em .25em; }
+  }
+  /* 选中文字时只给字上底色，一行一条。WebKit 还会给上下的空隙（段落之间、提示框和单元格的留白）另外上色，列表、表格里会露出一道道横条，所以关掉 */
+  .html-for-mac :is(#write, #write :is(p, h1, h2, h3, h4, h5, h6, ul, ol, li, blockquote, .md-alert, .md-def-footnote, figure, table, thead, tbody, tr, th, td, .td-span):not(.md-htmlblock *))::selection { background: transparent; }   /* HTML 块里的字直接写在 p、td 里，外面没有包一层，关掉就看不出选中了 */
+}
+
+/* ---- 标题 ----
+   一级只用一条渐隐的金线（「墨痕」），二级一片金色 ❧；三级以下不加符号，靠字号、颜色、字体分级（五、六级用正文的文楷加粗），没有一级比正文淡。 */
+#write h1, #write h2, #write h3,
+#write h4, #write h5, #write h6 {
+  font-family: var(--font-heading);
+  font-weight: var(--heading-weight);
+  line-height: 1.4;
+  color: var(--vermilion);
+}
+
+/* 一级：「墨痕」——下面一条金线，左边起笔处最浓，越往右越淡，像羽毛笔划过以后墨慢慢干了。
+   和分隔线两头渐隐是同一种画法 */
+#write h1 {
+  font-size: 1.9em;
+  margin: 1.4em 0 .9em;
+  padding-bottom: .45em;
+  background: linear-gradient(to right,
+      color-mix(in oklab, var(--gold) 72%, transparent),
+      color-mix(in oklab, var(--gold) 26%, transparent) 35%,
+      transparent 75%) left bottom / 100% 1.5px no-repeat;
+}
+
+/* 二级：金色 ❧ */
+#write h2 { font-size: 1.45em; margin: 1.6em 0 .7em; }
+#write h2::before {
+  content: "\2767";
+  font-family: var(--font-ornament);
+  color: var(--gold);
+  margin-right: .4em;
+  font-weight: 400;
+}
+
+/* 三级：金色，字距略开 */
+#write h3 { font-size: 1.15em; margin: 1.4em 0 .6em; color: var(--gold); letter-spacing: .08em; }
+/* 四级：纯朱砂色（和一、二级同色），比正文大一档。调淡会显得比加粗的五级还轻 */
+#write h4 { font-size: 1.12em; margin: 1.3em 0 .5em; color: var(--vermilion); }
+/* 五、六级：用正文的文楷（英文是 Lora）加粗。朱雀仿宋笔画细，小字号下发虚；
+   不全大写、不拉宽字距。
+   和正文里的加粗靠颜色分开：加粗偏朱砂色，五级正文色、六级金色 */
+#write h5, #write h6 { font-family: var(--font-body); font-weight: 600; letter-spacing: .02em; }
+/* 五级：正文色，比正文略大 */
+#write h5 { font-size: 1.05em; margin: 1.2em 0 .5em; color: var(--text); }
+/* 六级：比正文略小，金色 */
+#write h6 { font-size: .95em; margin: 1.2em 0 .3em; color: var(--gold); }
+
+/* ---- 行内样式 ---- */
+/* HTML 写法 <b> <i> <ins> 和 Markdown 写法一样。Typora 的图标也用 <i>，都带类名，所以 i 只管不带类名的 */
+#write strong, #write b { color: var(--strong); }
+#write em, #write i:where(:not([class])) { color: var(--gold); }
+/* 斜粗体和加粗同色：粗细本来就一样，只多了倾斜 */
+#write :is(strong, b) em, #write :is(strong, b) i:where(:not([class])), #write em :is(strong, b), #write i:where(:not([class])) :is(strong, b) { color: var(--strong); }
+
+#write a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--malachite) 45%, transparent);
+  text-underline-offset: .2em;
+}
+#write a:hover { color: var(--malachite); text-decoration-color: var(--malachite); }
+/* 链接里的加粗、斜体、代码一律用链接色：
+   粗细、倾斜、等宽字体照旧，只是不再各自上色，所以 [**x**](…) 和 **[x](…)** 长得一样，悬停时整条一起变色。
+   链接里的代码去掉底色框和左右留白：WebKit 画链接的下划线时会跳过子元素的左右留白，留着的话线会在代码两边断开。
+   a strong em 要写出来：它比 #write strong em（斜粗体用加粗色）多一层，才压得过 */
+#write a :is(strong, b, em, code), #write a i:where(:not([class])),
+#write a :is(strong, b) em, #write a :is(strong, b) i:where(:not([class])), #write a em :is(strong, b), #write a i:where(:not([class])) :is(strong, b) { color: inherit; }
+#write a code { background: none; border: 0; padding: 0; }
+
+#write mark {
+  color: var(--text);
+  background: color-mix(in oklab, var(--gold) 26%, transparent);   /* 只留底色 */
+  border-radius: 2px;
+  padding: 0 .15em;
+}
+
+#write del { color: var(--muted); }
+#write u, #write ins { text-decoration-color: var(--gold); text-underline-offset: .2em; }
+
+/* 上下标：字号、位置、字体都照浏览器默认（.83 倍、跟着正文的 Lora / 文楷，都是打包的字体）。
+   只修行距：默认的上下标会把所在那一行撑高 2～5px（中文的更多），段落里的行距就不均匀了。
+   line-height: 0 让它不参与算行高，位置不变。脚注号另有规则，已经这样做了 */
+#write sup:not(.md-footnote), #write sub { line-height: 0; }
+#write sup:not(.md-footnote) { top: 0; vertical-align: .5em; }
+#write sub { top: 0; vertical-align: -.25em; }
+
+/* 行内代码：「薄纸签」。
+   和代码块同一副骨架：浮面 45% 的薄底（纸纹透过来）、正文墨 14% 的细边、3px 圆角。
+   字是群青 72% 调正文色（和加粗、链接同一个配方）。换行时每一截都有完整的框 */
+#write code, .md-f-tooltip code {   /* 脚注悬停框挂在 body 下，不在 #write 里 */
+  font-family: var(--font-code-inline);
+  font-variant-ligatures: none;   /* 连字（-> != >= 画成一个符号）关掉：读者不一定认得，抄代码也容易抄错 */
+  font-feature-settings: "calt" 0, "liga" 0;
+  font-size: .86em;
+  color: var(--code-text);
+  background: var(--slip);
+  border: 1px solid var(--line);
+  padding: var(--code-pad, .24em .2em .17em);   /* 框比光标高一圈，光标停在里面不顶边。用遮罩的地方要收紧，见「光标的高度」的 --code-pad */
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+
+/* 脚注的行距小，框也矮一点，不然上下两行的框会贴在一起 */
+#write .md-def-footnote { --code-pad: .17em .2em .1em; --kbd-pad: .12em .45em .15em; }
+
+/* 按键：「薄纸键帽」。
+   和行内代码同一张纸（浮面 45% 的底、正文墨 14% 的细边），键的厚度是框里底部一道正文墨 26% 的内阴影，四边一样粗。
+   Typora 自带的 vertical-align: middle 按小写字母中线对齐，汉字旁边偏低，所以按基线对齐再往上提一点。
+   字号同行内代码，键里的汉字、假名放大到和正文一样大。符号键 ⌘ ⌥ ⌃ ⎋ ⌫ 由文楷画（Maple 没有），都是打包的字体 */
+#write kbd {
+  font-family: var(--font-code-inline);
+  font-size: .86em;
+  color: var(--text);
+  background: var(--slip);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: inset 0 -2px 0 color-mix(in oklab, var(--text) 26%, transparent);
+  padding: var(--kbd-pad, .19em .45em .22em);   /* 和行内代码一样高 */
+  margin: 0 .1em;
+  vertical-align: .05em; line-height: 0;   /* 不用相对定位来提：光标会跟着上移，从盖子上面露出一个小点。行高归零，不撑高这一行 */
+  white-space: nowrap;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+
+/* 标题里的加粗、斜体、代码跟着标题走：
+   粗细、倾斜、等宽字体照旧，颜色用标题自己的；链接仍是正文的链接色（链接里的东西本来就跟链接走），一眼认得出能点。
+   代码去掉底色框和留白，字号比正文里略大（.86em 在大字号下显得太小）。
+   写在 #write strong em（斜粗体用加粗色）后面：优先级一样，后写的赢 */
+#write :is(h1, h2, h3, h4, h5, h6) :is(strong, b, em, code), #write :is(h1, h2, h3, h4, h5, h6) i:where(:not([class])) { color: inherit; }
+#write :is(h1, h2, h3, h4, h5, h6) code { background: none; border: 0; padding: 0; font-size: .9em; font-family: var(--font-code); }   /* 标题里的汉字不放大：只有正文里的行内代码才放大 */
+
+/* ---- 脚注 ----
+   Typora 编辑时脚注有三样：正文里的脚注号 sup.md-footnote（显示的是自己起的标记，光标进来露出 [^ ]）、
+   写在哪儿就留在哪儿的定义行 div.md-def-footnote、鼠标停在脚注号上弹出的悬停框（插在 body 下，不在 #write 里）。 */
+
+/* 脚注号「Lora 正体」：正文的 Lora，小一号，不撑高这一行；金 72% 调正文色（和代码块题签同一个配方） */
+#write sup.md-footnote {
+  color: var(--gold-text);
+  background: none;
+  padding: 0; border-radius: 0;   /* Typora 自带的 base.css 给它加了 2px 4px 的留白和灰底圆角，留白会让脚注号两边空出一截 */
+  font-family: var(--font-body);
+  font-size: .72em;
+  line-height: 0;
+  top: 0;   /* Typora 带的 bootstrap 给 sup 写了 top: -.5em，会和下面这行叠加，抬得太高 */
+  vertical-align: .55em;
+  font-variant-numeric: lining-nums;
+  margin-left: .12em; margin-right: .08em;
+}
+#write sup.md-footnote .md-meta { color: var(--md-char-color); }   /* 光标进来时露出的 [^ ] */
+
+/* 定义行「加书页短线」：小一号、次要色，读起来像页脚的注。标记用 Lora 斜体金色、不加粗。
+   [^ 和 ]: 平时透明（位置照留，光标进出时字不跳），光标进到这一行才显示。↩ 换成金色的 Lora、去掉下划线。
+   连着的一串定义行，第一行上面画一小段金线（--rule，金 45%，和分隔线同一档），像印刷书里正文和页脚注之间的短线 */
+#write .md-def-footnote {
+  font-size: .9em; line-height: 1.7; color: var(--muted);
+  opacity: 1;   /* 它也带 .footnotes 类，Typora 默认 .8，会比次要色还淡 */
+  margin: .3em 0;
+}
+/* 引用式链接的定义行（下面的 .md-def-link）和脚注定义行算一家：连在一起时只在整串的第一行上面画一次 */
+#write :not(.md-def-footnote, .md-def-link) + :is(.md-def-footnote, .md-def-link) { margin-top: 1.1em; }
+#write :not(.md-def-footnote, .md-def-link) + :is(.md-def-footnote, .md-def-link)::before {
+  content: ""; display: block; width: 6em; height: 0;
+  border-top: 1px solid var(--rule); margin-bottom: .55em;
+}
+#write .md-def-footnote .md-def-name {
+  font-family: var(--font-body); font-style: italic; font-weight: 400;
+  color: var(--gold); font-variant-numeric: lining-nums;
+  /* Typora 默认左右各留 2ch / 2.5ch，把「[^」「] :」绝对定位放进去：藏起来以后这两段空白还在，
+     标记比正文缩进一截、长注换行后两行对不齐。挂到页边外也不行（光标进来时冒到正文左边）。
+     现在和 Typora 别的 Markdown 符号（** # 等）一样「动态」：平时不占位置，光标进到这一行时「[^」「]:」排进文字里，后面的字跟着往右让 */
+  padding: 0;
+}
+#write .md-def-footnote .md-def-split { min-width: 0; width: 1.1em; }   /* 标记和注之间的空 */
+#write .md-def-footnote :is(.md-def-name, .md-def-split) { line-height: 1.25; }   /* 这两个是行内块，按整行高会把光标撑高 */
+#write .md-def-footnote .md-def-name::before,
+#write .md-def-footnote .md-def-name::after {
+  position: static; content: none;
+  font-style: normal; color: var(--md-char-color);
+}
+#write .md-def-footnote:is(.md-focus, :focus-within) .md-def-name::before { content: "[^"; }
+#write .md-def-footnote:is(.md-focus, :focus-within) .md-def-name::after { content: "]:"; }
+#write .md-def-footnote:is(.md-focus, :focus-within) .md-def-split { width: .5em; }
+#write .md-def-footnote strong { color: color-mix(in oklab, var(--strong) 72%, var(--muted)); }
+#write .md-reverse-footnote-area a {
+  font-family: var(--font-body); text-decoration: none; cursor: pointer;
+  color: var(--gold-text); margin-left: .25em;
+}
+#write .md-reverse-footnote-area a:hover { color: var(--gold); }
+/* 记号换成指示手 ☜：中世纪读书人在页边画的小手（manicule），
+   指着要回去看的地方。Typora 写的 ↩ 不在主题任何字体里（Mac 上是系统字体替补的），这里把它的字号设成 0，用 ::before 画 ☜，
+   字取自花饰字体 Fumi Hedera（FreeSerif 子集，和 ❧ ❦ 同一副）。花饰字形偏小，1.35rem 约是定义行字号的 1.5 倍 */
+#write a.reversefootnote { font-size: 0; }
+#write a.reversefootnote::before {
+  content: "\261C";
+  font-family: var(--font-ornament); font-size: 1.35rem; line-height: 1;
+  display: inline-block; vertical-align: -.14em;
+}
+/* ↩ 是 Typora 加的「返回正文」，被引用几次就有几个。平时藏起来（透明、位置照留），
+   鼠标移到这一行或光标进来时才显示，和段内换行的 ↓ 一个思路 */
+#write .md-reverse-footnote-area { opacity: 0; transition: opacity .15s; }
+#write .md-def-footnote:hover .md-reverse-footnote-area,
+#write .md-def-footnote.md-focus .md-reverse-footnote-area,
+#write .md-def-footnote:focus-within .md-reverse-footnote-area { opacity: 1; }
+
+/* 引用式链接的定义行（[parchment]: url "title"）：Typora 给它的类名是 footnotes md-def-link，和脚注无关。
+   结构 div > .md-def-name（标记）+ .md-def-split + .md-def-url（网址）+ .md-def-split.md-auto-hide + .md-def-title（悬停提示）。
+   照脚注定义行的做法：小一号、次要色；标记用 Lora 斜体，颜色是链接色（脚注的标记跟脚注号同是金色，这里跟链接同色）；
+   「[」「]:」和提示两边的引号平时不占位置，光标进到这一行才排进文字里。网址去掉 Typora 默认的下划线，提示用斜体和网址分开。
+   Typora 默认给 .footnotes 加了 opacity .8、字号 .9rem、上下 1em，这里都改成和脚注定义行一样 */
+#write .md-def-link {
+  opacity: 1; font-size: .9em; line-height: 1.7; color: var(--muted);
+  margin: .3em 0;
+}
+#write .md-def-link .md-def-name {
+  font-family: var(--font-body); font-style: italic; font-weight: 400;
+  color: var(--link); font-variant-numeric: lining-nums;
+  padding: 0; text-align: left;
+}
+#write .md-def-link .md-def-split.md-def-f { min-width: 0; width: 1.1em; }   /* 标记和网址之间的空 */
+#write .md-def-link .md-def-name::before,
+#write .md-def-link .md-def-name::after,
+#write .md-def-link .md-def-title:not(:empty)::before,
+#write .md-def-link .md-def-title:not(:empty)::after {
+  position: static; content: none;
+  font-style: normal; color: var(--md-char-color);
+}
+#write .md-def-link:is(.md-focus, :focus-within) .md-def-name::before { content: "["; }
+#write .md-def-link:is(.md-focus, :focus-within) .md-def-name::after { content: "]:"; }
+#write .md-def-link:is(.md-focus, :focus-within) .md-def-split.md-def-f { width: .5em; }
+#write .md-def-link:is(.md-focus, :focus-within) .md-def-title:not(:empty)::before,
+#write .md-def-link:is(.md-focus, :focus-within) .md-def-title:not(:empty)::after { content: '"'; }
+/* 没写提示时，Typora 在光标进来后显示「"  title (optional)」占位字，上面两条都避开 :empty，照它原样 */
+#write .md-def-link .md-def-url { text-decoration: none; overflow-wrap: anywhere; }
+#write .md-def-link .md-def-title { font-style: italic; margin-left: .5em; }
+/* 导出时文末的脚注区，留到打印样式再细看 */
+#write .footnotes-area hr { margin-top: 3em; }
+
+/* 脚注悬停框「纸纹纸条」：和引用、警示块同一副骨架（细边、3px 圆角），浮面底铺上书桌边那种细纸纹，
+   边是淡金（金 26%，和书桌边的细线同一档）。Typora 默认是纯黑框，挂在 body 下，所以选择器不加 #write。
+   Typora 默认字号是 body 15px 的 .8em，这里改成 rem，跟着「偏好设置 → 字体大小」走 */
+.code-tooltip.md-hover-tip.md-f-tooltip {
+  --tip-bg: var(--surface);
+  --tip-edge: color-mix(in oklab, var(--gold) 26%, transparent);
+  background-color: var(--tip-bg);
+  background-image: var(--tex-chrome); background-size: var(--tex-sizes);
+  color: var(--text);
+  border: 1px solid var(--tip-edge); border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .38);
+  font-family: var(--font-body); font-size: .86rem;
+  max-width: 26em; white-space: normal;
+}
+.md-f-tooltip .code-tooltip-content {
+  padding: .7em 1em .75em; line-height: 1.65; opacity: 1; margin-top: 0; border-radius: 3px; background: transparent;
+}
+.md-f-tooltip .md-arrow { top: -6px; opacity: 1; }
+.md-f-tooltip .md-arrow::after {
+  background: var(--tip-bg); box-shadow: none; border-radius: 1px;
+  border-left: 1px solid var(--tip-edge); border-top: 1px solid var(--tip-edge);
+}
+.md-f-tooltip strong { color: var(--strong); }
+.md-f-tooltip a { color: var(--link); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--malachite) 45%, transparent); }
+
+/* 段内换行（Shift + 回车，存成「行尾两个空格 + 换行」）的 ↓：Typora 自己画的 .md-linebreak-mark，
+   没有开关能关（「显示 <br/>」只管手写的 <br/> 标签）。
+   平时不显示，光标进到这一段（.md-focus）时显示。用透明度藏、位置照留，光标进出时行尾不会跳动。
+   显示时是金色小箭头：金 72% 调正文色（和代码块题签同一个配方），0.8 倍。Typora 默认外层和记号各 60% 透明度，这里去掉 */
+#write .md-linebreak { opacity: 1; font-family: inherit; }   /* 默认是代码字体，会让每次换行的行距多 1px，越往下和光标的盖子错得越多 */
+#write .md-linebreak-mark {
+  opacity: 0;
+  color: var(--gold-text);
+  font-size: .8em;
+}
+#write .md-focus .md-linebreak-mark { opacity: 1; }
+
+/* ---- 引用：「夹页」 ----
+   像夹进书里的一张小纸条：比纸亮一点的底（正文墨 7%）、一圈很淡的细边（正文墨 14%）、小圆角，
+   左上角一个淡金的大号弯引号（Lora 的字形，金 45%）。块已经把引用和正文分开，字用正文色，不再调淡 */
+#write blockquote {
+  position: relative;
+  margin: 1.4em 0;
+  padding: .95em 1.4em .95em 3.1em;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--hair);
+  color: var(--text);
+}
+#write blockquote::before {
+  content: "\201C";
+  position: absolute; left: .34em; top: .12em;
+  font: 3.3em/1 "Fumi Lora", serif;
+  color: color-mix(in oklab, var(--gold) 45%, transparent);
+  pointer-events: none;
+}
+#write blockquote > :first-child { margin-top: 0; }
+#write blockquote > :last-child { margin-bottom: 0; }
+/* 嵌套的引用：再叠一张纸条，不再加引号 */
+#write blockquote blockquote { margin: .9em 0; padding: .6em 1.1em; }
+#write blockquote blockquote::before { content: none; }
+
+/* ---- 折叠块 <details>：「夹页 + 小三角」 ----
+   和引用同一副骨架：正文墨 7% 的底、正文墨 14% 的细边、3px 圆角。
+   题目前面一个金色小三角（CSS 画，不靠字体），展开时转向下，题目下面一条正文墨 14% 的分界线。
+   Typora 把整个 <details> 当一块 HTML 原样显示（.md-htmlblock-container 里就是真的 details），
+   所以里面的 Markdown 不解析，要格式只能写 HTML 标签；这是 Typora 的限制 */
+#write details {
+  margin: 1.2em 0;
+  padding: .55em 1.4em;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--hair);
+}
+#write summary {
+  list-style: none;
+  position: relative;
+  padding-left: 1.3em;
+  cursor: pointer;
+  color: var(--text);
+}
+#write summary::-webkit-details-marker { display: none; }
+#write summary::before {
+  content: "";
+  position: absolute; left: 0; top: .62em;
+  border-style: solid; border-width: .3em 0 .3em .45em;
+  border-color: transparent transparent transparent var(--gold-text);
+  transition: transform .15s;
+}
+#write details[open] > summary {
+  margin: -.55em -1.4em .6em; padding: .55em 1.4em .55em 2.7em;
+  border-bottom: 1px solid var(--line);
+}
+#write details[open] > summary::before { left: 1.4em; top: 1.17em; transform: rotate(90deg); }
+/* 鼠标移到 HTML 块上时，Typora 给整块铺一层 --rawblock-edit-panel-bd（主题里是浮面，偏绿的实色），提示可以编辑。
+   折叠块自己有夹页的底，再盖一层就从纸色突变成绿色。只有一个折叠块的 HTML 块不铺这层，
+   右上角的「HTML </>」编辑按钮照旧出现。其他 HTML 块（<center>、<dl> 等）保持 Typora 原样 */
+#write .md-rawblock:hover > .md-htmlblock-container:has(> details:only-child) { background: transparent; }
+
+/* ---- HTML 块和公式块的小标签、编辑框 ----
+   鼠标移到 HTML 块或公式块上，右上角冒出小标签：div.md-rawblock-tooltip > .md-rawblock-tooltip-name（「HTML」或「公式」）
+   + .md-rawblock-tooltip-edit-btn（</>，点了开始编辑）+ .md-rawblock-tooltip-ok-btn（✓，编辑时才有）。
+   Typora 默认是浮面实色的小横条、字打五折、图标用它自带的图标字体。 */
+
+/* 悬停时：折叠块以外的块（<center>、公式等）不再整块铺浮面实色，改成淡淡的正文墨 7% */
+#write .md-rawblock:hover > .md-rawblock-container:not(:has(> details:only-child)) {
+  background: var(--hair); border-radius: 3px;
+}
+/* 小标签「题签小字」：不铺底，和代码块题签同一种字（Lora 斜体、金 72% 调正文色），浮在块的右上角外面。
+   中文（「公式」）接 Fumi WenKai，用主题自己拉斜 7 度的文楷（同正文斜体）；只写 Lora 时会退到系统宋体、被硬拉斜约 14 度 */
+#write .md-rawblock .md-rawblock-tooltip {
+  top: auto; bottom: 100%; height: auto; line-height: 1.2; padding: 0 .1em .25em;
+  background: none; font-size: 1rem;
+  /* Typora 悬停时放一段 .5 秒的动画（showRawBlockTooltip），把底色从纸色渐变到浮面实色。
+     动画压得过上面的 background: none，所以小标签刚冒出来会先闪一下实色底，看着像卡了一下 */
+  animation: none; transition: none;
+}
+/* 公式块的小标签固定写「Math」（和「HTML」一样用英文）。
+   Typora 写的是 localize.getString("Math")：打开文档时语言包有时还没准备好，就写成英文「Math」；
+   之后公式重画（编辑过、点开再关上）又换成中文「公式」，所以同一个公式这次是 Math、下次是公式。
+   这里把它自己的字藏起来，由 ::before 写死 */
+#write .md-math-block .md-rawblock-tooltip-name { font-size: 0; }
+#write .md-math-block .md-rawblock-tooltip-name::before {
+  content: "Math"; font-size: .8rem; letter-spacing: .02em;
+}
+#write .md-rawblock-tooltip-name {
+  padding: 0; opacity: 1;
+  font: italic 500 .8rem/1.2 var(--font-body); letter-spacing: .02em;
+  color: var(--gold-text);
+}
+/* 两个按钮换成主题自己画的：</> 用 Maple Mono（关连字），✓ 用 CSS 画；不再靠 Typora 的图标字体 */
+#write .md-rawblock-tooltip-btn i { display: none; }
+#write .md-rawblock-tooltip-btn {
+  width: auto; padding: 0 .3em; font-size: inherit; vertical-align: baseline;
+  color: var(--gold-text);
+}
+#write .md-rawblock-tooltip-btn:hover { background: none; color: var(--gold); }
+#write .md-rawblock-tooltip-edit-btn::before {
+  content: "</>"; font: 500 .72rem/1 var(--font-code);
+  font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0;
+}
+#write .md-rawblock-tooltip-ok-btn::before {
+  content: ""; display: inline-block; width: .3em; height: .58em; margin: 0 .15em .12em;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+
+/* 编辑框「题签合一」：点 </> 以后，HTML 块变成 .md-rawblock-on-edit，渲染好的内容藏起来，
+   换成 .md-htmlblock-panel > .md-rawblock-input（CodeMirror，cm-s-inner）。
+   做成和代码块同一副骨架（浮面 45% 的底透出纸纹、正文墨 14% 细边、3px 圆角、同样的留白和字），
+   小标签挪进框里当题签：左边「HTML」、右边 ✓、下面一条渐淡的金线。
+   外面那层 .md-htmlblock-panel 也带 md-rawblock-control，Typora 给它铺了浮面实色，要清掉才透得出纸纹。
+   公式块的编辑框在下面另写 */
+#write .md-htmlblock .md-htmlblock-panel { background: transparent; }
+#write .md-htmlblock .md-rawblock-input {
+  font-family: var(--font-code); font-size: .84rem; line-height: 1.6;
+  font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0;
+  padding: 2.4rem 1.176rem .8rem;   /* 上面给题签留的高度、左右留白都照代码块 */
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+#write .md-htmlblock .md-rawblock-input .CodeMirror { background: transparent; }
+#write .md-htmlblock .CodeMirror-scroll { padding: 0; }   /* Typora 另加了上下 6px，比代码块高一截 */
+#write :is(.md-htmlblock, .md-math-block).md-rawblock-on-edit > .md-rawblock-tooltip {
+  top: 1px; left: 1px; right: 1px; bottom: auto; z-index: 7;
+  display: flex; justify-content: space-between; align-items: baseline;
+  box-sizing: border-box; height: 1.8rem;   /* 题签的高低、左右和代码块的题签对齐 */
+  margin: 0 1.176rem; padding: .52rem 0 0 4px;
+  background: linear-gradient(to right,
+      color-mix(in oklab, var(--gold) 45%, transparent),
+      color-mix(in oklab, var(--gold) 26%, transparent) 35%,
+      transparent 75%) left bottom / 100% 1px no-repeat;
+}
+#write :is(.md-htmlblock, .md-math-block).md-rawblock-on-edit .md-rawblock-tooltip-btn { padding: 0 .2em; line-height: 0; }
+
+/* 公式块的编辑框：「公式落在纸上」。点开以后整块换成：
+   小标签（挪进框里当题签「Math ✓」）+ .md-mathblock-panel >
+     .md-rawblock-before（「$$」和编号输入框）+ .md-mathblock-input（CodeMirror）+ .md-rawblock-after（「$$」）
+     + .code-tooltip > .md-mathjax-preview（边写边看的预览）。
+   框里只有源码，和代码块、HTML 块的编辑框一样是一个单框；预览在框外面，直接落在纸上，没有底和边，和写完以后一样。
+   预览和源码在同一个 panel 里，所以 panel 自己不画框，排成格子，由 ::before 只画在源码那几行后面。
+   行：1 题签 / 2 $$ / 3 源码 / 4 $$ / 5 下留白 / 6 预览 */
+#write .md-math-block .md-mathblock-panel {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: calc(2.4rem + 1px) auto auto auto .8rem auto;
+  background: transparent;
+}
+#write .md-math-block .md-mathblock-panel::before {
+  content: ""; grid-area: 1 / 1 / 6 / 2;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+/* Typora 给每一层（.md-rawblock-control）都铺了浮面实色，清成透明 */
+#write .md-math-block .md-mathblock-panel > .md-rawblock-control { margin: 0 1.176rem; background: transparent; }
+#write .md-math-block .md-rawblock-before { grid-area: 2 / 1; }
+#write .md-math-block .md-mathblock-input {
+  grid-area: 3 / 1;
+  padding: 0;
+  font-family: var(--font-code); font-size: .84rem; line-height: 1.6;
+  font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0;
+}
+#write .md-math-block .md-rawblock-after { grid-area: 4 / 1; }
+#write .md-math-block .md-mathblock-input .CodeMirror { background: transparent; }
+#write .md-math-block :is(.md-rawblock-before, .md-rawblock-after) {
+  padding-left: 4px;
+  font-family: var(--font-code); font-size: .78rem; line-height: 1.6;
+  font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0;
+  color: color-mix(in oklab, var(--muted) 72%, transparent);
+}
+/* 上下两行 $$ 平时藏起来，像代码块不露出 ```。写了编号（$$ {1.2}）的那一行照样显示，编号要在那里改；
+   Typora 只在有编号时才把光标移到这两行，藏起来不影响用方向键进出 */
+#write .md-math-block :is(.md-rawblock-before, .md-rawblock-after):has(> .md-math-tag-input:empty):not(:focus-within) { display: none; }
+#write .md-math-block .md-math-tag-input { color: var(--muted); }
+#write .md-math-block .md-mathblock-panel > .code-tooltip {
+  grid-area: 6 / 1; position: relative; margin: 0; padding: 0;
+  background: transparent; box-shadow: none; border-radius: 0;
+}
+#write .md-math-block .md-mathjax-preview { padding: .8rem 0 0; }
+/* 编辑框里的光标：Typora 写死 1px 黑线，深色底上看不见，同代码块改成金色 2px */
+#write .md-rawblock .CodeMirror div.CodeMirror-cursor { border-left: 2px solid var(--gold); }
+
+/* ---- 注释 <!-- … -->：「淡墨批注」 ----
+   编辑时是 span.md-comment（导出时不显示）。Typora 默认写死 #a27f03、透明度 .6、代码字体，
+   代码字体是 Maple Mono 又没关连字，<!-- 被画成「←!—」、--> 画成「—⟶」。
+   现在：次要色、不打折、关连字，字体同行内代码 */
+#write .md-comment {
+  opacity: 1;
+  color: var(--muted);
+  font-family: var(--font-code-inline);
+  font-size: .86em;
+  font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0;
+}
+
+/* ---- 警示块：「染色纸条」 ----
+   和引用的夹页同一副骨架：细边、小圆角、同样的留白；纸条染上这一类的颜料（颜料 7% 的底、颜料 26% 的细边）。
+   Typora 里警示块是 div.md-alert，不是 blockquote，上面引用的规则管不到它。 */
+#write .md-alert           { --alert: var(--ultramarine); }   /* 默认，要写在五种颜色前面，否则会把它们盖掉 */
+#write .md-alert-note      { --alert: var(--ultramarine); }
+#write .md-alert-tip       { --alert: var(--malachite); }
+#write .md-alert-important { --alert: var(--folium); }
+#write .md-alert-warning   { --alert: var(--gold); }
+#write .md-alert-caution   { --alert: var(--vermilion); }
+#write .md-alert {
+  position: relative;
+  margin: 1.4em 0;
+  padding: .95em 1.4em;
+  border: 1px solid color-mix(in oklab, var(--alert) 26%, transparent);
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--alert) 7%, transparent);
+  color: var(--text);
+}
+#write .md-alert > :first-child { margin-top: 0; }
+#write .md-alert > :last-child { margin-bottom: 0; }
+
+/* 标签（Note、Tip……）：Lora 斜体，颜料原色，和有序列表的金色斜体编号同一手笔（用英文）。
+   标签文字是 .md-alert-text-container::after 画的，导出 HTML / PDF 时 Typora 读这里的 content。
+   文字直接写死，不用 Typora 默认的 attr(data-text) + 首字母大写：以后要给首字母做文章时，
+   WebKit 里「首字母大写」和 ::first-letter 放在一起会把第二个字母也大写（NOte） */
+#write .md-alert-text {
+  color: var(--alert);
+  font-family: "Fumi Lora", var(--font-body);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.1em;
+  letter-spacing: .01em;
+}
+#write .md-alert-text svg { display: none; }
+#write .md-alert-text-container::after { margin-right: .5em; text-transform: none; }   /* 右边的空只在光标进来、后面露出 [!NOTE] 时看得到 */
+#write .md-alert-text-container[data-text="note"]::after      { content: "Note"; }
+#write .md-alert-text-container[data-text="tip"]::after       { content: "Tip"; }
+#write .md-alert-text-container[data-text="important"]::after { content: "Important"; }
+#write .md-alert-text-container[data-text="warning"]::after   { content: "Warning"; }
+#write .md-alert-text-container[data-text="caution"]::after   { content: "Caution"; }
+
+/* ---- 列表 ---- */
+#write ul, #write ol { padding-left: 1.6em; }
+#write li::marker { color: var(--gold); }
+
+/* 无序列表：实心圆、空心圆逐层交替。
+   不设的话浏览器第三层起会变成小方块，和主题不搭。嵌在有序列表里的也算一层 */
+#write ul { list-style-type: disc; }
+#write :is(ul, ol) ul { list-style-type: circle; }
+#write :is(ul, ol) :is(ul, ol) ul { list-style-type: disc; }
+#write :is(ul, ol) :is(ul, ol) :is(ul, ol) ul { list-style-type: circle; }
+
+/* 有序列表：每一层都用数字，不换成 a. i.。
+   编号用 Lora 的斜体，像蘸水笔写的；等宽，9. 和 10. 的点对齐。
+   Mac 版 Typora（WebKit）不认 ::marker 上的斜体，所以 Typora 里常见的结构（li 里第一个是段落）
+   不用浏览器自带的编号，改由段落的 ::before 自己写：counter(list-item) 就是浏览器本来要写的那个数，
+   认 start（如 9. 开头）。absolute 但不设 top / left，留在第一行原来的位置，再整个往左挪出去，右端对齐。
+   其他结构（li 里直接是文字、代码块开头等）退回 ::marker，Chrome 里照样是斜体 */
+#write ol { list-style-type: decimal; }
+#write ol > li::marker {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+#write ol > li:not(.md-task-list-item):has(> p:first-child) { list-style-type: none; }
+#write ol > li:not(.md-task-list-item) > p:first-child::before {
+  content: counter(list-item) ".";
+  position: absolute;
+  transform: translateX(calc(-100% - .4em));
+  color: var(--gold);
+  font-family: var(--font-body);
+  font-style: italic;
+  font-weight: 400;
+  font-variant-numeric: lining-nums tabular-nums;
+  pointer-events: none;
+}
+
+/* 勾选框：任务列表和对话框里的是同一个样子。✓ 用两条边画，不靠字体，换系统不会变样 */
+:is(#write .md-task-list-item > input, .modal .checkbox input) {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1.5px solid var(--muted);
+  border-radius: 2px;
+  background: transparent;
+  display: inline-grid;
+  place-content: center;
+}
+#write .md-task-list-item > input {
+  width: .95em; height: .95em;
+  margin-top: .45em;
+}
+:is(#write .md-task-list-item > input, .modal .checkbox input):is(:checked, [checked]) {
+  border-color: var(--malachite);
+  background: color-mix(in oklab, var(--malachite) 14%, transparent);
+}
+:is(#write .md-task-list-item > input, .modal .checkbox input):is(:checked, [checked])::before {
+  content: "";
+  box-sizing: border-box; width: .34em; height: .6em;
+  border: solid var(--malachite); border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-.08em) rotate(45deg);
+}
+#write .md-task-list-item:has(> input:checked) > p,
+#write .md-task-list-item:has(> input[checked]) > p {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklab, var(--malachite) 72%, transparent);
+}
+
+/* ---- 花式分隔线：两侧金线，中间 ❦ ---- */
+#write hr {
+  position: relative;
+  height: 1px;
+  margin: 2.2em 0;
+  border: 0;
+  overflow: visible;
+  background: linear-gradient(to right,
+    transparent, var(--rule) 30%, var(--rule) 45%, transparent 46%,
+    transparent 54%, var(--rule) 55%, var(--rule) 70%, transparent);
+}
+#write hr::after {
+  content: "\2766";
+  position: absolute;
+  left: 50%; top: 50%;
+  font-family: var(--font-ornament);
+  transform: translate(-50%, -52%);
+  color: var(--gold);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+/* ---- 代码块：「题签」 ----
+   和引用、警示块同一副骨架：1px 细边（正文墨 14%）、3px 圆角、.95em 1.4em 的留白。
+   底是浮面 45%：纸纹明显透过来，像一层薄描图纸。
+   顶上一行题签：语言名（Lora 斜体，首字母大写），下面一条渐淡的金线，是一级标题「墨痕」的缩小版。 */
+#write .md-fences, #write .md-htmlblock-container pre {   /* 后一个是 HTML 写法的 <pre>，没有题签 */
+  font-family: var(--font-code);
+  font-size: .84rem;
+  line-height: 1.6;
+  color: var(--text);
+  font-variant-ligatures: none;   /* 关连字，同行内代码 */
+  font-feature-settings: "calt" 0, "liga" 0;
+  position: relative;
+  margin: 1.4em 0;
+  padding: .95em 1.4em;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--sheet);
+}
+#write .md-htmlblock-container pre { white-space: pre-wrap; }
+#write .md-htmlblock-container pre code { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+/* 题签。Mermaid 等图表在 Typora 里也是代码块（.md-fences-advanced），不写题签 */
+#write .md-fences:not(.md-fences-advanced, .md-diagram)::before {
+  content: attr(lang);
+  display: block;
+  margin: -.35em 0 .75em;
+  padding: 0 0 .4em 4px;
+  font: italic 500 .8rem/1.2 "Fumi Lora", serif;
+  letter-spacing: .02em;
+  text-transform: capitalize;   /* 没在下面列出来的语言：首字母大写 */
+  color: var(--gold-text);
+  background: linear-gradient(to right,
+      color-mix(in oklab, var(--gold) 45%, transparent),
+      color-mix(in oklab, var(--gold) 26%, transparent) 35%,
+      transparent 75%) left bottom / 100% 1px no-repeat;
+  pointer-events: none;
+}
+/* 还没滚到的代码块 Typora 先放纯文字（.mock-cm），上色后编辑器给每行左右各加 4px。先补上，不然滚进视野时文字会跳一下 */
+#write .md-fences.mock-cm:not(.md-fences-advanced, .md-diagram, .md-fences-with-lineno) { padding-left: calc(1.4em + 4px); padding-right: calc(1.4em + 4px); }
+#write .md-fences.mock-cm:not(.md-fences-advanced, .md-diagram, .md-fences-with-lineno)::before { margin-left: -4px; margin-right: -4px; }
+/* 没写语言的代码块：不写题签 */
+#write .md-fences:is([lang=""], :not([lang]))::before { content: none; }
+/* 常见语言的正式写法（大小写不论，缩写也认）。只列首字母大写不够的：JavaScript、C++、JSON 这类 */
+#write .md-fences:is([lang="js" i], [lang="javascript" i], [lang="jsx" i])::before { content: "JavaScript"; text-transform: none; }
+#write .md-fences:is([lang="ts" i], [lang="typescript" i], [lang="tsx" i])::before { content: "TypeScript"; text-transform: none; }
+#write .md-fences:is([lang="py" i], [lang="python" i], [lang="python3" i])::before { content: "Python"; text-transform: none; }
+#write .md-fences:is([lang="c++" i], [lang="cpp" i], [lang="cxx" i])::before { content: "C++"; text-transform: none; }
+#write .md-fences:is([lang="c#" i], [lang="csharp" i], [lang="cs" i])::before { content: "C#"; text-transform: none; }
+#write .md-fences:is([lang="objc" i], [lang="objective-c" i])::before { content: "Objective-C"; text-transform: none; }
+#write .md-fences:is([lang="sh" i], [lang="shell" i], [lang="console" i])::before { content: "Shell"; text-transform: none; }
+#write .md-fences:is([lang="ps" i], [lang="ps1" i], [lang="powershell" i])::before { content: "PowerShell"; text-transform: none; }
+#write .md-fences:is([lang="golang" i])::before { content: "Go"; text-transform: none; }
+#write .md-fences:is([lang="rs" i])::before { content: "Rust"; text-transform: none; }
+#write .md-fences:is([lang="rb" i])::before { content: "Ruby"; text-transform: none; }
+#write .md-fences:is([lang="kt" i], [lang="kotlin" i])::before { content: "Kotlin"; text-transform: none; }
+#write .md-fences:is([lang="md" i], [lang="markdown" i])::before { content: "Markdown"; text-transform: none; }
+#write .md-fences:is([lang="yml" i], [lang="yaml" i])::before { content: "YAML"; text-transform: none; }
+#write .md-fences:is([lang="tex" i], [lang="latex" i])::before { content: "LaTeX"; text-transform: none; }
+#write .md-fences:is([lang="txt" i], [lang="text" i], [lang="plain" i], [lang="plaintext" i])::before { content: "Text"; text-transform: none; }
+#write .md-fences:is([lang="vb" i])::before { content: "Visual Basic"; text-transform: none; }
+#write .md-fences:is([lang="html" i], [lang="css" i], [lang="scss" i], [lang="json" i], [lang="xml" i], [lang="sql" i],
+  [lang="php" i], [lang="toml" i], [lang="csv" i], [lang="svg" i], [lang="matlab" i], [lang="ini" i])::before { text-transform: uppercase; }
+/* Typora 让代码区域里的 .CodeMirror、.CodeMirror-scroll 「继承」外框的底色（background: inherit）。
+   外框是半透明的，几层叠起来里面会更深一块，所以里面一律透明，只留外框那一层 */
+#write .md-fences :is(.CodeMirror, .CodeMirror-scroll, .CodeMirror-sizer) { background: transparent; }
+.CodeMirror-gutters { background: transparent; border-right: 1px solid var(--hair); }
+.CodeMirror-linenumber { color: color-mix(in oklab, var(--muted) 72%, transparent); }
+/* 代码块的行号（开了「显示行号」时）：「只留数字」。
+   去掉竖线，数字用正文墨 26%；光标所在行亮到 72%。
+   Typora 开着 styleActiveLine，光标所在行的行号外层带 CodeMirror-activeline-gutter；
+   光标不在这个块里时第一行也带着，所以只在 .CodeMirror-focused 里生效。
+   行号槽的宽度是 CodeMirror 量出来的，改留白不会和代码叠在一起 */
+#write .md-fences .CodeMirror-gutters { border-right: 0; }
+#write .md-fences .CodeMirror-linenumber { color: color-mix(in oklab, var(--text) 26%, transparent); padding: 0 1.1em 0 0; }
+#write .md-fences .CodeMirror-focused .CodeMirror-activeline-gutter .CodeMirror-linenumber { color: color-mix(in oklab, var(--text) 72%, transparent); }
+
+/* 改语言名：「就地改题签」。
+   光标进到代码块时，Typora 往 pre.md-fences 里插 div.code-tooltip，里面是可编辑的 span.ty-cm-lang-input，离开就删掉；
+   它默认挂在代码块右下角外面（bottom: -2.5em）、底色半透明，会盖到下一个代码块上。
+   这里让题签那一行本身变成输入框：题签的字藏起来（金线留着），输入框盖在原处，同样的字体和颜色，字下面一道点线表示「可以改」。
+   没写语言的代码块，光标进去时也空出一行题签，显示淡淡的「代码语言」（Typora 的 placeholder）。
+   Mermaid 等图表（.md-fences-advanced）没有题签，输入框留在 Typora 原来的位置，只换成实底的小标签，不再透出下面的东西 */
+#write .md-fences:not(.md-fences-advanced, .md-diagram):has(> .code-tooltip)::before { color: transparent; }
+#write .md-fences:not(.md-fences-advanced, .md-diagram):is([lang=""], :not([lang])):has(> .code-tooltip)::before { content: "\a0"; }
+#write .md-fences:not(.md-fences-advanced, .md-diagram) > .code-tooltip {
+  top: calc(.95 * .84rem - .35 * .8rem);   /* 和题签对齐：代码块 .84rem、留白 .95em；题签 .8rem、上移 .35em */
+  left: calc(1.4 * .84rem + 4px); right: auto; bottom: auto;
+  float: none; padding: 0; background: none; box-shadow: none; border-radius: 0;
+  font: italic 500 .8rem/1.2 var(--font-body); letter-spacing: .02em;   /* 中文（「代码语言」）用拉斜 7 度的文楷 */
+  color: var(--gold-text);
+}
+#write .md-fences:not(.md-fences-advanced, .md-diagram) > .code-tooltip .ty-input {
+  margin: 0; padding: 0; border: 0; border-radius: 0; min-width: 5em; text-align: left; line-height: inherit;
+  caret-color: var(--gold);
+  /* 简写在 WebKit 里不生效，要拆开写 */ text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: color-mix(in oklab, var(--gold) 45%, transparent); text-underline-offset: .28em;
+}
+#write .md-fences > .code-tooltip .ty-input:empty::after { color: color-mix(in oklab, var(--text) 26%, transparent); }
+#write .md-fences:is(.md-fences-advanced, .md-diagram) > .code-tooltip {
+  padding: 0; box-shadow: none;
+  font: 400 .76rem/1.2 var(--font-code); color: var(--muted);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 3px;
+}
+#write .md-fences:is(.md-fences-advanced, .md-diagram) > .code-tooltip .ty-input { margin: 0; padding: .15em .6em; border: 0; min-width: 4em; line-height: inherit; }
+/* 代码块里的光标：Typora 自带 .CodeMirror div.CodeMirror-cursor { border-left: 1px solid #000 }，比只写 .CodeMirror-cursor 优先，
+   深色底上就成了看不见的黑细线。这里写得更具体：金色、2px，和正文里的光标差不多粗 */
+#write .md-fences .CodeMirror div.CodeMirror-cursor { border-left: 2px solid var(--gold); }
+.CodeMirror-selected, .CodeMirror-focused .CodeMirror-selected { background: var(--select-text-bg-color); }
+
+/* 源代码模式里没写语言的代码块：Typora 写死暗蓝 #4A5A9F，看不清，和正文模式一样用正文色。
+   要放在下面的高亮规则前面，优先级相同，写了语言的代码才不受影响 */
+.cm-s-typora-default .cm-code { color: var(--text); }
+
+/* 语法高亮：每类记号对应一种颜料 */
+.cm-s-inner .cm-keyword,
+.cm-s-inner .cm-tag          { color: var(--vermilion); }
+.cm-s-inner .cm-string,
+.cm-s-inner .cm-string-2,
+.cm-s-inner .cm-quote,
+.cm-s-inner.cm-quote         { color: var(--malachite); }   /* quote：Mermaid 源码里节点的文字、Markdown 源码里的引用 */
+/* Diff 的减、加两种行：Typora 写死的颜色偏暗 */
+:is(.cm-s-inner, .cm-s-typora-default) .cm-negative { color: var(--vermilion); }
+:is(.cm-s-inner, .cm-s-typora-default) .cm-positive { color: var(--malachite); }
+.cm-s-inner .cm-number,
+.cm-s-inner .cm-atom         { color: var(--gold); }
+.cm-s-inner .cm-def,
+.cm-s-inner .cm-variable-2,
+.cm-s-inner .cm-attribute    { color: var(--ultramarine); }
+.cm-s-inner .cm-builtin,
+.cm-s-inner .cm-variable-3,
+.cm-s-inner .cm-type,
+.cm-s-inner .cm-qualifier    { color: var(--folium); }
+.cm-s-inner .cm-property     { color: color-mix(in oklab, var(--ultramarine) 45%, var(--text)); }
+.cm-s-inner .cm-variable,
+.cm-s-inner .cm-operator,
+.cm-s-inner .cm-bracket      { color: var(--text); }
+.cm-s-inner .cm-comment,
+.cm-s-inner .cm-meta         { color: var(--muted); font-style: normal; }   /* 注释用正体，只靠次要色区分 */
+.cm-s-inner .cm-header       { color: var(--vermilion); }
+.cm-s-inner .cm-link         { color: var(--malachite); }
+.cm-s-inner .cm-error        { color: var(--vermilion); text-decoration-line: underline; text-decoration-style: wavy; }
+
+/* ---- 表格：「隔行」 ----
+   不画行线，双数行铺一层正文墨 7% 的淡底，像账簿；表头下一条金线（--rule）。
+   上下留白由 Typora 的外框 figure 给（1.2em），表格自己不再留，否则叠成两倍 */
+#write table:not(.md-grid-board) {
+  border-collapse: collapse;
+  margin: 0;
+  font-size: .94em;
+}
+#write table:not(.md-grid-board) :is(th, td) {
+  padding: .45em .9em;
+  border: 0;
+}
+/* 每格至少放得下三个字（3em + 左右留白 1.8em），「数量」「十一月」这样的短格子不会折成竖排；
+   放不下时整张表左右滑动，滚动条和渐隐同长公式（见下面「数学公式」） */
+#write figure.table-figure > table :is(th, td) { min-width: 4.8em; }
+#write table:not(.md-grid-board) th {
+  color: var(--gold);
+  font-weight: 700;
+  border-bottom: 1.5px solid var(--rule);
+}
+#write table:not(.md-grid-board) tbody tr:nth-child(even) td { background: var(--hair); }
+/* 编辑表格：工具条往下挪一点，不贴着上一段文字；调行列数的小格子（.md-grid-board，本身也是放在正文里的 table，
+   所以上面几条都要排除它）和拖动行列时的占位，Typora 写死浅灰，换成卡上的颜色 */
+#write .ty-table-edit { margin-top: .25em; }   /* 不用 transform：它会另起一层，把弹出的小格子困在里面，被下面的代码块盖住 */
+#write .md-grid-board tr[row="1"] { background: none; }
+#write .md-grid-board a { border-color: color-mix(in oklab, var(--text) 26%, transparent); }
+#write .md-grid-board tr .md-grid-ext { background: color-mix(in oklab, var(--text) 26%, transparent); }   /* 表格现在的大小 */
+#write .md-grid-board tr a:is(.md-active, :hover) { border-color: var(--gold); background: color-mix(in oklab, var(--gold) 45%, transparent); }   /* 要改成的大小 */
+/* 拖动时原位置的占位，只留很淡的底。类名写两遍，是为了盖过上面双数行的淡底；里面的字整个藏起来，加粗、链接才不会露出来 */
+#write table:not(.md-grid-board) :is(tr.typora-on-moving.typora-on-moving > :is(th, td), tr > :is(th, td).typora-on-moving.typora-on-moving) { color: transparent; background: color-mix(in oklab, var(--gold) 7%, transparent); }
+#write table:not(.md-grid-board) :is(tr.typora-on-moving.typora-on-moving > :is(th, td), tr > :is(th, td).typora-on-moving.typora-on-moving) > * { visibility: hidden; }
+/* 拖动行列时跟着鼠标走的那一份：Typora 把它放在 #write 外面，上面的表格样式管不到，所以在这里照着写一遍。
+   「信笺」：浮面底、和引用、代码块同款的细边，微微歪一点，投影深一些，像刚从桌上拿起来。金色只留给吸附线。
+   行的那一份克隆时带着 .typora-on-moving，会变成没有字的灰块，要把字和底改回来 */
+.typora-table-tracker .typora-table-data-area:not(:empty) {   /* 鼠标扫过表格时它是空的，也显示着；不排除的话，1px 的边会缩成一个点留在页面上 */
+  background: var(--surface); border-radius: 3px;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--text) 14%, transparent), 0 8px 22px rgb(0 0 0 / .45);
+}
+#typora-table-row-tracker > .typora-table-data-area { transform: rotate(-.5deg); }
+#typora-table-col-tracker > .typora-table-data-area { transform: rotate(1deg); }
+/* 把手：压在表格边缘的一小段金线，提示这里能拖着换行、换列的顺序。行的在左边中间，列的在上边中间，鼠标停在上面变亮、变长一点。
+   只在鼠标停在表格上时出现：Typora 自己在鼠标离开后不会把手柄收起来，所以要由主题判断。只读时拖不动，不显示 */
+.typora-table-drag-area::before { content: ""; position: absolute; inset: 0; margin: auto; border-radius: 2px; background: color-mix(in oklab, var(--gold) 72%, transparent); }
+#typora-table-row-tracker > .typora-table-drag-area::before { width: 3px; height: 16px; }
+#typora-table-col-tracker > .typora-table-drag-area::before { width: 22px; height: 3px; }
+.typora-table-drag-area:hover::before { background: var(--gold); }
+#typora-table-row-tracker > .typora-table-drag-area:hover::before { width: 4px; height: 22px; }
+#typora-table-col-tracker > .typora-table-drag-area:hover::before { width: 30px; height: 4px; }
+content:has(> #write :is(td, th):hover, > .typora-table-tracker:hover) > .typora-table-tracker:has(> .typora-table-data-area:empty) > .typora-table-drag-area { opacity: 1; }
+content:has(> #write[contenteditable="false"]) > .typora-table-tracker { visibility: hidden; }
+/* 吸附线：松手会落在哪里。Typora 只画一对小三角，换成一条金线，压在信笺上面 */
+.typora-table-insert-marker { z-index: 100; pointer-events: none; }
+.typora-table-insert-marker > .fa { display: none; }
+.typora-table-insert-marker::before { content: ""; position: absolute; background: var(--gold); border-radius: 1px; }
+#typora-table-row-insert-marker::before { left: 0; right: 0; top: -1px; height: 2px; }
+#typora-table-col-insert-marker::before { top: 0; bottom: 0; left: -1px; width: 2px; }
+/* 拖动时由把手撑出一层透明的罩，指针一直落在它上面，碰不到表格。没有它会出两种毛病：
+   指针跑到信笺外面、碰到别的单元格，Typora 就把那一格当成正在拖的，吸附线会消失，还冒出另一个把手；拖列时 Typora 没拦住选字，会一路选中表格里的字 */
+.typora-table-tracker { -webkit-user-select: none; user-select: none; }
+.typora-table-data-area { pointer-events: none; }
+content:has(> #write.no-selection) > .typora-table-tracker > .typora-table-drag-area::after { content: ""; position: fixed; inset: 0; }
+/* 落点：Typora 总是插到鼠标所在那一行（列）的前面，线一律在目标行的上边、目标列的左边；拖出表格下边（右边）才是末尾。
+   拖到紧挨着的下一行，Typora 照样在它上边画线；拖到紧挨着的右边一列却不画，要再过一格才出现，看着就像线到了右边。下面把这一条补上：
+   一个从那一列左边伸到信笺中线的框，只在左边画线；信笺中线没过去时宽度是 0，什么也看不见。Typora 自己的线出来时就让位。
+   要用到锚点定位（macOS 26 起），更早的系统只是少这一条线。框要挂在 content 上、用绝对定位，挂在信笺上或用 fixed，WebKit 找不到锚点 */
+@supports (left: anchor(left)) {
+  /* 侧边栏打开时，正文是 left 退、translate 推回来的（见「侧边栏」），锚点不认 translate，线会偏左半个侧边栏。
+     拖动时让 left 归零、用 transform 抵掉 translate。不能直接改 translate：它有过渡，松手时正文会滑一下 */
+  .html-for-mac.pin-outline #write.no-selection:has(th.typora-on-moving) { left: 0; transform: translate3d(calc(-1 * var(--shift)), 0, 0); }
+  #write.no-selection table:has(th.typora-on-moving) { anchor-name: --fumi-table; }
+  #write.no-selection th.typora-on-moving + th { anchor-name: --fumi-next; }
+  #typora-table-col-tracker > .typora-table-data-area:not(:empty) { anchor-name: --fumi-slip; }
+  content:has(> #write.no-selection th.typora-on-moving + th):not(:has(> #typora-table-col-insert-marker:not([style*="display: none"])))::after {
+    content: ""; position: absolute; z-index: 100; pointer-events: none;
+    top: anchor(--fumi-table top); bottom: anchor(--fumi-table bottom);
+    left: calc(anchor(--fumi-next left) - 1px); right: anchor(--fumi-slip center);
+    background: linear-gradient(var(--gold), var(--gold)) 0 0 / 2px 100% no-repeat;
+  }
+}
+.typora-table-tracker table {
+  border-collapse: collapse; color: var(--text);
+  font-family: var(--font-body); font-size: .94rem; line-height: 1.8;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.typora-table-tracker table :is(th, td) { padding: .45em .9em; border: 0; background: none; color: inherit; opacity: 1; }
+.typora-table-tracker table th { color: var(--gold); font-weight: 700; }
+.typora-table-tracker ::selection { background: none; }   /* Typora 会顺带选中表头，纸条上不显示选区 */
+.typora-table-tracker strong { color: var(--strong); }
+.typora-table-tracker em { color: var(--gold); }
+.typora-table-tracker a { color: color-mix(in oklab, var(--malachite) 72%, var(--text)); }
+.typora-table-tracker code { font-family: var(--font-code-inline); color: var(--code-text); background: none; border: 0; }
+
+/* ---- 图片 ---- */
+/* Typora 给每张图左右各加一道透明边（左 2px、右 4px），把圆角吃掉了，图也和正文对不齐，所以去掉 */
+#write img { border: 0; border-radius: 3px; filter: brightness(var(--img-dim)); }
+/* 「细边」：一圈和引用、代码块同款的细边（正文墨 14%），
+   透明底的图垫一层旧纸色，黑线图才看得清；不透明的图盖住了，看不出来。垫纸四边各缩进 1px，否则不透明的图边上会漏出一条亮线。
+   只给单独成段的图（含带链接的）、调过大小的图和 HTML 的 figure；夹在文字里的小图标、表格里的图只压暗。
+   第一行是编辑时的结构，第二行是导出的 HTML。
+   figure 要写 > ，因为 Typora 的表格外面也是一层 figure */
+#write :is(
+  p > .md-image:only-child > img, p > [md-inline="link"]:only-child .md-image:only-child > img,
+  p > img:only-child,
+  p img[style*="zoom"], p img[width], figure > img
+) {
+  border: 1px solid var(--line);
+  background: linear-gradient(var(--img-paper), var(--img-paper)) center / calc(100% - 2px) calc(100% - 2px) no-repeat padding-box;
+}
+/* 图注：「淡色小字」：小一号、次要文字色、居中、不斜。
+   管两种写法：HTML 的 figcaption；图片下面另起一段、整段只有一处斜体（*图 2：……*）。
+   Typora 编辑时把段落里的纯文字包在 span[md-inline="plain"] 里，所以夹着斜体的普通段落不会被误认。
+   导出的 HTML 是不是同样的结构还没查，不是的话斜体图注在导出后只是普通斜体 */
+#write :is(figcaption, p:has(> .md-image:only-child, > .md-image ~ .md-image > img[style*="zoom"]) + p:has(> [md-inline="em"]:only-child)) {
+  margin: var(--cap-top, -.3em) 0 var(--cap-bottom, 1.3em);   /* 图片那段自己有 .8em 的下边距，拉近到约 .5em；figure 里没有，另给 */
+  font-size: .86em; line-height: 1.6;
+  text-align: center; text-wrap: balance;
+  color: var(--muted);
+}
+#write figcaption { --cap-top: .6em; --cap-bottom: 0; }
+#write p:has(> .md-image:only-child, > .md-image ~ .md-image > img[style*="zoom"]) + p > [md-inline="em"]:only-child em { color: inherit; font-style: normal; }
+/* 两张并排（用「缩放图片」调过大小、放在同一段里）和 HTML figure：居中，和单独一张图一致。
+   窗口窄、折成上下两行时，中间留点空。文字里挨着的小图标没调过大小，不受影响 */
+#write :is(p:has(> .md-image ~ .md-image > img[style*="zoom"], > img ~ img[style*="zoom"]), figure:has(> img)) { text-align: center; }   /* > img ~ img 是导出的 HTML */
+#write :is(p > :is(.md-image ~ .md-image, .md-image:has(~ .md-image)) > img, p > img ~ img, p > img:has(~ img))[style*="zoom"] { margin-block: .5em; }
+/* 单独成段的图，外面那层是 inline-block，按文字的基线对齐，下面会多空出约 8px，改成顶对齐 */
+#write p > .md-image:only-child { vertical-align: top; }
+/* 点进图片时露出的源码 ![…](…)：默认写死深紫 #5B469B（墨绿底上 2.2 : 1）。改成次要文字色，和链接的网址一样，字用行内代码的字 */
+#write .md-image > .md-meta {
+  color: var(--muted);
+  font-family: var(--font-code-inline); font-size: .86em;
+  font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0;
+}
+/* 找不到的图片：和「写错的公式」同一个「标签批注」：前面 Error 小标签（朱砂 14%），后面源码（朱砂 7% 的底），朱砂 26% 的细边。
+   刚输入 ![]()、还没写地址时里面是「输入地址 / 选文件」两个按钮（.md-image-btn），不算出错，排除掉 */
+#write .md-image.md-img-error:not(:has(.md-image-btn)) {
+  display: inline-flex; align-items: stretch; width: auto; max-width: 100%; vertical-align: middle;
+}
+#write .md-image.md-img-error:not(:has(.md-image-btn))::before {
+  content: "Error"; display: flex; align-items: center; flex: none;
+  padding: 0 .4em 0 .5em;
+  font: italic 500 .8em/1 "Fumi Lora", serif; letter-spacing: .02em;
+  color: var(--vermilion);
+  background: color-mix(in oklab, var(--vermilion) 14%, transparent);
+  border: 1px solid color-mix(in oklab, var(--vermilion) 26%, transparent);
+  border-right: 0; border-radius: 3px 0 0 3px;
+}
+#write .md-image.md-img-error:not(:has(.md-image-btn)) > .md-meta {
+  padding: .1em .6em .1em .5em; min-width: 0;
+  background: color-mix(in oklab, var(--vermilion) 7%, transparent);
+  border: 1px solid color-mix(in oklab, var(--vermilion) 26%, transparent);
+  border-left: 0; border-radius: 0 3px 3px 0;
+}
+/* 源码前面的小图标：平时有 Error 标签就够了，光标进来才显示（点它可以换图片文件） */
+#write .md-image.md-img-error:not(.md-expand, :has(.md-image-btn)) > .md-meta::before { display: none; }
+/* 刚输入 ![]() 时的「输入地址 / 选文件」按钮：默认写死黑底白字 */
+#write .md-image-btn { background: var(--line); }
+#write .md-image-btn:is(:hover, .selected) { background: color-mix(in oklab, var(--text) 26%, transparent); }
+#write .md-image-btn::before { color: var(--text); }
+
+/* ---- 数学公式：颜色继承正文，长公式横向滚动 ---- */
+/* 只让里面的公式横向滚动。整块（.md-math-block）滚动会把块外面的小标签裁掉 */
+#write .md-math-block .md-math-container { overflow-x: auto; overflow-y: hidden; }
+/* 长公式和宽表格的滚动条：「悬停才出现」+ 渐隐提示。
+   公式比正文宽时，还有内容的那一边淡出去，滚到头就没有了；鼠标移到公式上，下面才出现一条金线：
+   底线正文墨 14%，滑块金 45%，移到滑块上金 72%。滚动条的位置一直留着，出现时不跳。普通长度的公式两样都没有。
+   平时的公式（.md-math-container）、编辑时的预览（.md-mathjax-preview）和表格的外框（figure.table-figure）、流程图（.md-diagram-panel-preview）共用。
+   流程图那一项放在 :where() 里，免得抬高整组的优先级，压过下面「编辑表格时不渐隐」那条
+   滚动条 10px 高，里面只画 2px 的线，其余留空，好点中。用 ::-webkit-scrollbar 写：标准的 scrollbar-color 要 Safari 26.2 才有 */
+#write :is(.md-math-block .md-math-container, .md-math-block .md-mathjax-preview, figure.table-figure, .md-diagram-panel-preview:where(:has(> svg.flowchart)))::-webkit-scrollbar { height: 10px; background: transparent; }
+#write :is(.md-math-block .md-math-container, .md-math-block .md-mathjax-preview, figure.table-figure, .md-diagram-panel-preview:where(:has(> svg.flowchart)))::-webkit-scrollbar-thumb {
+  min-width: 32px;
+  border: solid transparent; border-width: 4px 0; border-radius: 5px;
+  background-clip: padding-box; background-color: transparent;
+}
+#write :is(.md-math-block .md-math-container, .md-math-block .md-mathjax-preview, figure.table-figure, .md-diagram-panel-preview:where(:has(> svg.flowchart))):hover::-webkit-scrollbar-track {
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
+}
+#write :is(.md-math-block .md-math-container, .md-math-block .md-mathjax-preview, figure.table-figure, .md-diagram-panel-preview:where(:has(> svg.flowchart))):hover::-webkit-scrollbar-thumb { background-color: color-mix(in oklab, var(--gold) 45%, transparent); }
+#write :is(.md-math-block .md-math-container, .md-math-block .md-mathjax-preview, figure.table-figure, .md-diagram-panel-preview:where(:has(> svg.flowchart)))::-webkit-scrollbar-thumb:is(:hover, :active) { background-color: color-mix(in oklab, var(--gold) 72%, transparent); }
+/* 渐隐：用遮罩让公式自己变透明，纸纹照样透出来；连滚动条那一条一起遮，
+   不然悬停时的浅底两头会多出一个小角。左右两道的宽度跟着滚动位置变（滚动驱动动画，
+   Safari 26 起），更老的系统没有这个功能，那时滚动条改成一直显示，不然看不出能滚 */
+@property --math-fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --math-fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes math-fade-l { to { --math-fade-l: 3.5rem; } }
+@keyframes math-fade-r { from { --math-fade-r: 3.5rem; } }
+@supports (animation-timeline: scroll(self inline)) {
+  #write :is(.md-math-block .md-math-container, .md-math-block .md-mathjax-preview, figure.table-figure, .md-diagram-panel-preview:where(:has(> svg.flowchart))) {
+    mask:
+      linear-gradient(#000, #000) subtract,
+      linear-gradient(to right, #000, transparent) 0 0 / var(--math-fade-l) 100% no-repeat,
+      linear-gradient(to right, transparent, #000) 100% 0 / var(--math-fade-r) 100% no-repeat;
+    animation: math-fade-l linear both, math-fade-r linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 3.5rem, calc(100% - 3.5rem) 100%;
+  }
+}
+@supports not (animation-timeline: scroll(self inline)) {
+  #write :is(.md-math-block .md-math-container, .md-math-block .md-mathjax-preview, figure.table-figure, .md-diagram-panel-preview:where(:has(> svg.flowchart)))::-webkit-scrollbar-thumb { background-color: color-mix(in oklab, var(--gold) 45%, transparent); }
+}
+/* 光标在表格里时，工具条（.ty-table-edit）画在外框上方，遮罩会把它整个裁掉，所以编辑时不渐隐，只留滚动条 */
+#write figure.table-figure:has(> .ty-table-edit) { mask: none; animation: none; }
+#write mjx-container { color: var(--text); }
+/* 标题、链接里的公式跟着外面变色，和那里的加粗、斜体、代码一样；加粗、斜体里的公式仍是正文色 */
+#write :is(h1, h2, h3, h4, h5, h6, a) mjx-container { color: inherit; }
+/* 专注模式：Typora 把所有 svg 调到 30% 透明，带编号的公式是 svg 套 svg，叠乘后几乎看不见。
+   公式的颜色本来就会跟着文字一起变成淡出色，不用再叠透明 */
+.on-focus-mode #write mjx-container svg { opacity: 1; }
+/* 公式里的中文、日文（\text{特征方程}、x_{\text{最大}}、直接写在公式里的汉字）：MathJax 的字体里没有这些字，
+   画成 SVG 的 <text font-family="serif">，Mac 上落到系统宋体，和正文的文楷不搭。换成主题的文楷，假名用 Klee One。
+   位置是 MathJax 按 serif 量好的，但汉字、假名、全角标点在哪款字体里都是一个字一格宽，换字不会错开；
+   字号（MathJax 定的 .884 倍）不动，改了会和量好的位置对不上。
+   \textit{}、\textbf{} 会带上 font-style / font-weight，自动用拉斜的文楷和文楷 Medium。
+   报错（merror）里的英文也是 <text>，宽度按 serif 量的，不能换，排除掉 */
+:is(#write, #math-inline-preview) mjx-container text:not(g[data-mml-node="merror"] text) {
+  font-family: var(--font-math);
+}
+/* 写错的公式：「标签批注」。
+   MathJax 把报错（如「Missing close brace」）画成 g[data-mml-node="merror"]，默认黄底（> rect[data-background]）红字（> g）。
+   那个底框是按字量的，紧贴着字、SVG 里加不了留白，所以不用它（设成透明），框改画在外面的 svg 元素上：
+   朱砂 7% 的底、朱砂 26% 的细边、圆角、留白，同 Caution 警示块的配方；
+   前面接一个「Error」小标签（Lora 斜体，同警示块的标签，底深一档 朱砂 14%），两段用 flex 排成一样高。
+   报错的字体不换：svg 的宽度是 MathJax 按它的报错字体（serif）量好的，换了字会和宽度对不上 */
+:is(#write, #math-inline-preview) g[data-mml-node="merror"] > rect[data-background] { fill: transparent; stroke: none; }
+:is(#write, #math-inline-preview) g[data-mml-node="merror"] > g { fill: var(--vermilion); stroke: none; }
+:is(#write, #math-inline-preview) mjx-container:has(> svg g[data-mml-node="merror"]) {
+  display: inline-flex; align-items: stretch; vertical-align: .1em;
+}
+:is(#write, #math-inline-preview) mjx-container[display]:has(> svg g[data-mml-node="merror"]) { display: flex; justify-content: center; }
+:is(#write, #math-inline-preview) mjx-container:has(> svg g[data-mml-node="merror"]) > svg {
+  box-sizing: content-box; align-self: center;
+  padding: .06em .4em .06em .35em;
+  background: color-mix(in oklab, var(--vermilion) 7%, transparent);
+  border: 1px solid color-mix(in oklab, var(--vermilion) 26%, transparent);
+  border-left: 0; border-radius: 0 3px 3px 0;
+}
+:is(#write, #math-inline-preview) mjx-container[display]:has(> svg g[data-mml-node="merror"]) > svg { padding: .3em .7em .3em .35em; }
+:is(#write, #math-inline-preview) mjx-container:has(> svg g[data-mml-node="merror"])::before {
+  content: "Error"; display: flex; align-items: center;
+  padding: 0 .35em 0 .45em;
+  font: italic 500 .8em/1 "Fumi Lora", serif; letter-spacing: .02em;
+  color: var(--vermilion);
+  background: color-mix(in oklab, var(--vermilion) 14%, transparent);
+  border: 1px solid color-mix(in oklab, var(--vermilion) 26%, transparent);
+  border-right: 0; border-radius: 3px 0 0 3px;
+}
+/* 不认识的命令（如 \foo）不算报错，公式照画，只把「\foo」写成纯红字（noundefined 扩展：mtext 带 fill="red"）。
+   同改成朱砂。自己用 \color{red} 上的色挂在 mstyle 上，不受影响 */
+:is(#write, #math-inline-preview) g[data-mml-node="mtext"][fill="red"] { fill: var(--vermilion); stroke: var(--vermilion); }
+/* MathJax 整个没跑通时，Typora 把源码原样显示成 script.math-jax-error，默认 1px 亮红框。
+   Mac 版 1.14.18 的程序里没有地方会生成它，留着给别的版本兜底 */
+#write script.math-jax-error { border-color: color-mix(in oklab, var(--vermilion) 45%, transparent); border-radius: 3px; }
+
+/* 行内公式的源码：「代码色」。
+   光标进到 $…$ 时，Typora 藏起公式、露出源码 .md-inline-math.md-expand > .md-inline-math-container > script，
+   默认写死深紫 #8421A2（墨绿底上约 1.9 : 1，几乎看不清）。改成行内代码的字和颜色（Maple Mono、群青 72% 调正文色），不加框；
+   两边的 $ 是 .md-meta，本来就是主题的 Markdown 符号色。搜索选中时 Typora 让它跟着高亮走（color: inherit），照留 */
+#write .md-inline-math script {
+  font-family: var(--font-code-inline); font-size: .86em;
+  font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0;
+  color: var(--code-text);
+}
+#write .md-search-select .md-inline-math script { color: inherit; }
+/* 编辑行内公式时下面弹出的预览小框 #math-inline-preview（.code-tooltip.md-hover-tip，挂在 body 下，位置由 Typora 的脚本定）：
+   默认纯黑框白字。照脚注悬停框的「纸纹纸条」：浮面底铺书桌边的细纸纹、金 26% 的边、3px 圆角 */
+#math-inline-preview.code-tooltip.md-hover-tip {
+  --tip-bg: var(--surface);
+  --tip-edge: color-mix(in oklab, var(--gold) 26%, transparent);
+  background-color: var(--tip-bg);
+  background-image: var(--tex-chrome); background-size: var(--tex-sizes);
+  color: var(--text);
+  border: 1px solid var(--tip-edge); border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .38);
+}
+#math-inline-preview .code-tooltip-content {
+  padding: .45em .8em .5em; opacity: 1; margin-top: 0; border-radius: 3px; background: transparent;
+}
+#math-inline-preview .md-arrow { opacity: 1; }
+#math-inline-preview .md-arrow::after {
+  background: var(--tip-bg); box-shadow: none; border-radius: 1px;
+  border-left: 1px solid var(--tip-edge); border-top: 1px solid var(--tip-edge);
+}
+#math-inline-preview mjx-container { color: var(--text); }
+
+/* ---- 目录 [toc]：「书前目录」 ----
+   直接写在纸上：Contents 小标签（和代码语言名同一种 Lora 斜体），下面一条渐隐金线，和一级标题的「墨痕」同一种画法、淡一档。
+   一级用标题的朱雀仿宋和朱砂红，二级正文色，三级以下次要色、小一号。
+   Typora 的条目是平级的兄弟，没有嵌套，层级只在类名里（md-toc-h1…h6），缩进按级别算。 */
+#write .md-toc {
+  --step: 1.5rem; --off: 1;
+  margin: 1.3em 0; min-height: 0; border-radius: 0;
+  font-size: 1rem; line-height: 1.6; color: var(--muted);
+}
+#write .md-toc:not(:has(.md-toc-h1)) { --off: 2; }   /* 没有一级标题的文章，整体往左收一级 */
+#write .md-toc-content, #write .md-toc:focus .md-toc-content { margin: 0; padding: 0; border: 0; }
+#write .md-toc-content::before {
+  content: "Contents"; display: block; position: static; column-span: all;
+  font-family: var(--font-body); font-style: italic; font-weight: 500; font-size: .95rem; line-height: 1.5;
+  color: var(--gold-text);
+  padding-bottom: .35em; margin-bottom: .6em;
+  background: linear-gradient(to right,
+      color-mix(in oklab, var(--gold) 45%, transparent),
+      color-mix(in oklab, var(--gold) 26%, transparent) 35%,
+      transparent 75%) left bottom / 100% 1px no-repeat;
+}
+#write .md-toc-h1 { --lv: 1; } #write .md-toc-h2 { --lv: 2; } #write .md-toc-h3 { --lv: 3; }
+#write .md-toc-h4 { --lv: 4; } #write .md-toc-h5 { --lv: 5; } #write .md-toc-h6 { --lv: 6; }
+#write .md-toc-item {
+  padding: .14em 0 .14em calc((var(--lv) - var(--off)) * var(--step));
+  color: inherit; break-inside: avoid;
+}
+#write .md-toc-h1:not(:first-child) { margin-top: .6em; }   /* 用外边距：正好排在右栏开头时会自动去掉，两栏顶上对齐 */
+#write .md-toc-inner { margin-left: 0; font-weight: 400; font-size: .92em; color: var(--muted); text-decoration: none; }
+#write .md-toc-h1 .md-toc-inner { font-family: var(--font-heading); font-size: 1.12em; color: var(--vermilion); }
+#write .md-toc-h2 .md-toc-inner { font-size: 1em; color: var(--text); }
+/* 平时没有下划线，悬停时变成链接的样子 */
+#write .md-toc-item .md-toc-inner:hover {
+  color: var(--malachite); text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--malachite) 45%, transparent);
+}
+#write .md-toc-inner :is(strong, em, code) { color: inherit; }   /* 标题里的加粗、斜体、代码跟着条目走 */
+#write .md-toc-inner code { background: none; border: 0; padding: 0; }
+/* 长目录：超过 20 条、栏又够宽时分两栏，先读完左栏再读右栏 */
+#write .md-toc-content:has(> :nth-child(21)) { columns: 2 18rem; column-gap: 2.4rem; }
+/* 一级标题不能孤零零留在左栏底部。WebKit 在分栏里不认 break-after: avoid，所以让它下面多占两行、再用负边距收回来：
+   底部放不下就整条挪到右栏 */
+#write .md-toc-content:has(> :nth-child(21)) .md-toc-h1:not(:last-child) { padding-bottom: 3.6rem; margin-bottom: -3.46rem; }
+/* 点进目录时：Typora 自带一圈灰虚线，上面再浮一条「目录」和删除按钮，会盖住上一段。
+   换成块的细边（画在外面，字不动）；标签已经写了 Contents，提示条只留删除按钮，放在标签那一行的右端 */
+#write .md-toc:is(.md-focus, :focus) {
+  outline: 1px solid var(--line); outline-offset: .5rem; border-radius: 3px;
+}
+#write div.md-toc-tooltip {
+  top: 0; right: 0; left: auto; width: auto; z-index: 1;
+  background: none; border: 0; line-height: 1.5;
+}
+#write .md-toc-tooltip > span { display: none; }
+#write .md-delete-toc { float: none; background: none; box-shadow: none; color: var(--muted); }
+#write .md-delete-toc:hover { color: var(--text); }
+
+/* ---- 文首元数据（YAML front matter）：「题签」 ----
+   和代码块同一副骨架（浮面 45% 的底、正文墨 14% 的细边、3px 圆角、同样的留白和题签），字用次要色，比代码块安静。
+   Typora 里整块是一段没有标记的纯文字，分不出键和值，不能分别上色 */
+#write pre.md-meta-block {
+  font-family: var(--font-mono);
+  font-size: .84rem;
+  line-height: 1.6;
+  color: var(--muted);
+  font-variant-ligatures: none;   /* 关连字，同代码块 */
+  font-feature-settings: "calt" 0, "liga" 0;
+  margin: 0 0 1.4em;
+  padding: .95em 1.4em;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--sheet);
+}
+#write pre.md-meta-block::before {
+  content: "Front matter";
+  display: block;
+  margin: -.35em 0 .75em;
+  padding: 0 0 .4em;
+  font: italic 500 .8rem/1.2 "Fumi Lora", serif;
+  letter-spacing: .02em;
+  color: var(--gold-text);
+  background: linear-gradient(to right,
+      color-mix(in oklab, var(--gold) 45%, transparent),
+      color-mix(in oklab, var(--gold) 26%, transparent) 35%,
+      transparent 75%) left bottom / 100% 1px no-repeat;
+  pointer-events: none;
+}
+/* 空的时候 Typora 用同一个 ::before 写英文提示，灰色写死 #999；换回题签 */
+#write pre.md-meta-block:empty::before { content: "Front matter"; color: var(--gold-text); }
+/* 空的时候光标会落在整块的最上面，压住题签：题签改成浮着，位置用留白让出来，光标就在下面那一行。
+   数值照有内容时的题签算：上下位置、整块高度都不变 */
+#write pre.md-meta-block:empty { position: relative; box-sizing: border-box; padding-top: 2.4rem; min-height: 4.54rem; }
+#write pre.md-meta-block:empty::before { position: absolute; top: .52rem; left: 1.176rem; right: 1.176rem; margin: 0; }
+
+/* =========================================================
+   Typora 界面（侧边栏、弹窗、源代码模式等）
+   ========================================================= */
+
+body, button, input, select, textarea, .sidebar-content, #typora-sidebar {
+  font-family: var(--font-ui);
+}
+
+/* ---- 侧边栏：「书目」 ----
+   和正文里的目录同一套：仿宋标签配一条渐隐金线，一级标题朱砂红，当前这一条是从左往右淡出的一抹金。
+   底色、纹理、右边的金线见上面「书桌边」。
+   侧边栏的字号以 Typora 给的 14px 为准（写 em），不跟正文字号走：侧边栏宽度是固定的，字一大就排不下。 */
+#typora-sidebar {
+  /* 当前这一条：和一级标题的「墨痕」同一种画法 */
+  /* 按侧边栏的宽度算，不用 %：Mac 上长文件名不折行，会把整棵树撑得比侧边栏宽 */
+  --ink: linear-gradient(to right, color-mix(in oklab, var(--gold) 26%, transparent), color-mix(in oklab, var(--gold) 7%, transparent) calc(var(--sidebar-width) * .6), transparent calc(var(--sidebar-width) * .88));
+  --step: 14px; --pad: 20px;   /* 标签、一级标题、根目录、文件列表的文字都对齐到 --pad */
+  font-family: var(--font-body); color: var(--muted);
+}
+/* 日期、摘要、搜索结果在 Typora 里写死了英文字体，一起换掉 */
+#typora-sidebar :is(.sidebar-content, .sidebar-tab, input, .file-list-item-summary, .file-list-item-time, .file-list-item-parent-loc, .ty-search-item-line, .sidebar-footer-item, .dropdown-menu) { font-family: var(--font-body); }
+
+/* Typora 只在顶上空 20px，标签会贴着红黄绿按钮；往下让一点 */
+.mac-seamless-mode #typora-sidebar { padding-top: 26px; }
+/* 顶上的标签：名字靠左，和下面的内容对齐；两个按钮挪到右边，鼠标进来才出现 */
+#typora-sidebar .sidebar-tabs {
+  align-items: center; padding: 0 10px 0 var(--pad); border-bottom: 0;
+  background: linear-gradient(to right, color-mix(in oklab, var(--gold) 45%, transparent), color-mix(in oklab, var(--gold) 26%, transparent) 35%, transparent 85%) var(--pad) bottom / calc(100% - var(--pad)) 1px no-repeat;
+}
+#typora-sidebar .sidebar-tab.active {
+  text-align: left; text-transform: none; opacity: 1;
+  font-family: var(--font-heading); font-size: 1.15em; letter-spacing: .12em; color: var(--gold);
+}
+#typora-sidebar #switch-sidebar-icon { order: 2; }
+#typora-sidebar #sidebar-search-btn { order: 3; }
+#typora-sidebar .sidebar-tabs .sidebar-tab-btn { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: 0; line-height: 1; color: var(--muted); }
+#typora-sidebar .sidebar-tabs .sidebar-tab-btn:hover { color: var(--gold); }
+
+/* 大纲：缩进按级别算；没有一级标题的文章，整体往左收一级 */
+#typora-sidebar #outline-content { padding: 10px 0 24px; --off: 1; }
+/* 正文滚动时 Typora 去滚外层（.sidebar-content）好让当前条目露出来，但默认能滚的是里层，长大纲就跟丢了。改成外层滚 */
+#typora-sidebar #outline-content { align-self: flex-start; min-height: 100%; box-sizing: border-box; overflow: visible; }
+#typora-sidebar #outline-content:empty { padding: 0; }
+#typora-sidebar #outline-content:not(:has(.outline-h1)) { --off: 2; }
+#typora-sidebar .outline-h1 { --lv: 1; } #typora-sidebar .outline-h2 { --lv: 2; } #typora-sidebar .outline-h3 { --lv: 3; }
+#typora-sidebar .outline-h4 { --lv: 4; } #typora-sidebar .outline-h5 { --lv: 5; } #typora-sidebar .outline-h6 { --lv: 6; }
+#typora-sidebar .outline-item, #typora-sidebar .outline-item:hover {   /* Typora 悬停时用负边距和粗边框撑满整行，这里不需要 */
+  position: relative; isolation: isolate; margin: 0 8px; border: 0; border-radius: 3px; line-height: 1.45;   /* 两头各留 8px，底色不贴边 */
+  padding: 4px 8px 4px calc((var(--lv) - var(--off)) * var(--step) + var(--lead, 0px));
+}
+.no-collapse-outline #typora-sidebar { --lead: 12px; }   /* 大纲设成不折叠时没有箭头（12px），补上这段空，和「大纲」两个字对齐 */
+#typora-sidebar .outline-item:hover { background: var(--hair); }
+#typora-sidebar .outline-h1:not(:first-child) > .outline-item { margin-top: 8px; }
+#typora-sidebar .outline-expander { box-sizing: border-box; width: 12px; min-width: 12px; height: auto; padding: 0 0 0 1px; color: color-mix(in oklab, var(--muted) 72%, transparent); }
+#typora-sidebar .outline-label { font-size: .93em; color: var(--muted); }
+#typora-sidebar .outline-h1 > .outline-item .outline-label { font-family: var(--font-heading); font-size: 1.1em; color: var(--vermilion); }
+#typora-sidebar .outline-h2 > .outline-item .outline-label { font-size: 1em; color: var(--text); }
+#typora-sidebar .outline-label:hover { text-decoration: none; }
+#typora-sidebar :is(.outline-h3, .outline-h4, .outline-h5, .outline-h6) > .outline-item:hover .outline-label { color: var(--text); }
+#typora-sidebar .outline-label :is(strong, em, code) { color: inherit; }   /* 标题里的加粗、斜体、代码跟着条目走 */
+#typora-sidebar .outline-label code { background: none; border: 0; padding: 0; font-family: var(--font-code-inline); }
+#typora-sidebar .outline-active { font-weight: 400; }   /* 一级的朱雀仿宋没有粗体，不让电脑硬描 */
+#typora-sidebar .outline-item-active:not(.outline-h1 > *) .outline-label { color: var(--text); }   /* 不加粗：粗细会慢半拍才变，字也会跟着挪 */
+/* 当前这一条的底。点标题以后，Typora 要等正文滚完（约 0.5 秒）才把 .outline-item-active 挪过来，看着像慢半拍。
+   脚本改不了，用样式垫上：按下的一刻就亮新的、灭旧的，松手后各自保持 .9 秒，等 Typora 的标记到位。
+   （:has() 里面不能再套 :has()，否则整条失效）
+   靠鼠标是否停在大纲上来区分，所以平时滚动正文时没有这个等待。点折叠箭头不算 */
+#typora-sidebar .outline-item::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 3px; background: var(--ink); opacity: 0; pointer-events: none; }
+#typora-sidebar .outline-item-active::before { opacity: 1; }
+#typora-sidebar .outline-item:hover::before,
+#typora-sidebar #outline-content:hover .outline-item-active::before { transition: opacity .12s linear .9s; }
+#typora-sidebar #outline-content:has(.outline-item:active):not(:has(.outline-expander:active)) .outline-item-active:not(:active)::before { opacity: 0; transition: none; }
+#typora-sidebar #outline-content .outline-item:active:not(:has(.outline-expander:active))::before { opacity: 1; transition: none; }
+
+/* 文件树：不用图标，文件夹靠仿宋和金色区分。
+   当前这一条的底画在条目自己身上，名字折成两行时底也跟着变高（Typora 的 .file-node-background 固定 29px 高） */
+#typora-sidebar #file-library-tree { padding: 10px 0 60px; }
+#typora-sidebar #file-library-tree:empty { padding: 0; }
+#typora-sidebar :is(.file-node-background, .file-node-icon) { display: none; }
+#typora-sidebar .file-tree-node { padding-left: var(--step); }
+#typora-sidebar .file-node-root { padding-left: 0; }
+/* 嵌套多深（写到 8 层）。每一行往左退回去再用内边距推回来：不管多深，底色都从离左边 8px 的地方开始，和大纲一样 */
+#typora-sidebar .file-node-root .file-tree-node { --d: 1; }
+#typora-sidebar .file-node-root .file-tree-node .file-tree-node { --d: 2; }
+#typora-sidebar .file-node-root .file-tree-node .file-tree-node .file-tree-node { --d: 3; }
+#typora-sidebar .file-node-root .file-tree-node .file-tree-node .file-tree-node .file-tree-node { --d: 4; }
+#typora-sidebar .file-node-root .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node { --d: 5; }
+#typora-sidebar .file-node-root .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node { --d: 6; }
+#typora-sidebar .file-node-root .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node { --d: 7; }
+#typora-sidebar .file-node-root .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node { --d: 8; }
+#typora-sidebar .file-node-content { margin: 0 8px 0 calc(8px - var(--d, 0) * var(--step)); padding: 3px 8px 3px calc(var(--d, 0) * var(--step)); border-radius: 3px; line-height: 22px; }
+#typora-sidebar .file-node-root > .file-node-content { padding-left: calc(var(--pad) - 8px); }   /* 根目录没有箭头，和标签对齐 */
+#typora-sidebar .file-node-content:hover { background: var(--hair); color: var(--text); }
+#typora-sidebar .file-node-open-state { min-width: 12px; color: color-mix(in oklab, var(--muted) 72%, transparent); }
+#typora-sidebar .file-node-expanded > .file-node-content .fa-caret-down { margin-left: -2px; }
+#typora-sidebar .file-tree-node[data-is-directory="true"] > .file-node-content { font-family: var(--font-heading); font-size: 1.04em; color: var(--gold-text); }
+#typora-sidebar .file-tree-node.active > .file-node-content { color: var(--text); font-weight: 600; }
+#typora-sidebar .file-tree-node.select:not(.file-node-root) > .file-node-content { outline: 1px solid color-mix(in oklab, var(--gold) 45%, transparent); outline-offset: -1px; }
+#typora-sidebar .file-node-title-ext-part { opacity: .6; }
+
+/* 文件列表 */
+#typora-sidebar #file-library-list-children:not(:empty) { padding-top: 6px; }
+/* #sidebar-loading-template 是平时藏着的「加载中」，也带 .file-list-item，加了内边距会露出一条空的 */
+#typora-sidebar .file-list-item:not(#sidebar-loading-template) { padding: 11px 14px 11px var(--pad); border-bottom: 1px solid var(--hair); }
+#typora-sidebar .file-list-item:not(.active):not(.select) { opacity: 1; }
+#typora-sidebar .file-list-item:hover { background: var(--hair); }
+#typora-sidebar .file-list-item.select { outline-color: color-mix(in oklab, var(--gold) 45%, transparent); }
+#typora-sidebar .file-list-item-file-name { font-weight: 400; font-size: 1.04em; line-height: 20px; color: var(--text); }
+#typora-sidebar .file-list-item.active .file-list-item-file-name { font-weight: 600; }
+#typora-sidebar .file-list-item-file-ext-part { opacity: .5; }
+#typora-sidebar .file-list-item-summary { opacity: 1; color: var(--muted); font-size: .9em; line-height: 19px; height: 38px; }
+#typora-sidebar :is(.file-list-item-time, .file-list-item-parent-loc) { opacity: 1; font-size: .82em; color: var(--muted); }
+#typora-sidebar .file-list-item-time { padding-right: 0; }
+
+/* 在文件夹里搜索。Mac 上输入框和返回箭头在同一行（Typora 用脚本把输入框搬过去的） */
+#typora-sidebar #ty-sidebar-search-tabs { padding: 0 14px 0 6px; border-bottom: 1px solid color-mix(in oklab, var(--gold) 26%, transparent); }
+#typora-sidebar #ty-sidebar-search-tabs:focus-within { border-bottom-color: color-mix(in oklab, var(--gold) 72%, transparent); }
+#typora-sidebar #ty-sidebar-search-back-btn { width: 28px; font-size: 1em; }
+#typora-sidebar #file-library-search-input { margin: 6px 0; height: 28px; font-size: .96em; color: var(--text); background: none; border: 0; border-radius: 0; padding: 0 78px 0 4px; }
+#typora-sidebar .searchpanel-search-option-btn { top: 11px; color: var(--muted); }
+#typora-sidebar .searchpanel-search-option-btn.active { color: var(--text); }
+#typora-sidebar #filesearch-case-option-btn { right: 62px; }
+#typora-sidebar #filesearch-word-option-btn { right: 37px; }
+#typora-sidebar #filesearch-regexp-option-btn { right: 12px; }
+#typora-sidebar .ty-search-item { border-bottom: 1px solid var(--hair); }
+#typora-sidebar .ty-search-item.active { background: none; }
+#typora-sidebar .ty-search-item-summary { padding: 8px 0 2px; }
+#typora-sidebar .ty-search-item-line { padding: 3px 14px 3px 28px; font-size: .9em; line-height: 20px; color: var(--muted); }
+#typora-sidebar .ty-search-item-line span { opacity: 1; }
+#typora-sidebar .ty-search-item-line:hover { background: var(--hair); color: var(--text); }
+#typora-sidebar .ty-search-item-line.active { color: var(--text); }
+#typora-sidebar .ty-file-search-match-text { background: color-mix(in oklab, var(--gold) 45%, transparent); color: var(--text); border-radius: 2px; }
+#typora-sidebar .ty-search-item-line-expand { color: var(--gold-text); font-style: italic; }
+#typora-sidebar .file-list-item-count { background: none; color: var(--gold-text); font-size: .9em; margin: 0 8px 0 0; }
+
+/* 当前这一条，四个面板同一种底。放在悬停后面，鼠标移上去也不变。大纲的另写在上面 */
+#typora-sidebar :is(.file-tree-node.active > .file-node-content, .file-list-item.active, .ty-search-item-line.active) { background: var(--ink); }
+#typora-sidebar .outline-item-active:hover { background: none; }   /* 大纲的底画在 ::before 上（见上面） */
+
+/* 底部一条和点开的文件夹菜单 */
+#typora-sidebar .sidebar-footer { border-top: 1px solid var(--hair); }
+#typora-sidebar .sidebar-footer-item { color: var(--muted); }
+#typora-sidebar .sidebar-footer-item:hover { background: none; color: var(--gold); }
+#typora-sidebar #sidebar-files-menu { background: var(--surface); border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 4px 14px rgb(0 0 0 / .35); padding: 6px 0; color: var(--text); }
+#typora-sidebar .menuitem-group-label { font-style: italic; color: var(--gold-text); padding: 4px 12px 2px; }
+#typora-sidebar #sidebar-files-menu li > a { padding: 3px 12px; }
+#typora-sidebar #sidebar-files-menu > .show + .menuitem-group-label.show { border-top: 1px solid var(--hair); }
+
+.modal-content, .popover, .dropdown-menu, #md-searchpanel, .auto-suggest-container, #typora-quick-open {
+  background-color: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+}
+.dropdown-menu > li > a { color: var(--text); }
+.dropdown-menu > li > a:hover { background: var(--item-hover-bg-color); color: var(--text); }
+input, textarea, select, .form-control {
+  background-color: var(--bg);
+  color: var(--text);
+  border-color: var(--line);
+}
+/* 搜索：所有结果金 45%；当前这一处的实心金底由 Typora 用 --search-select-* 画（见开头的变量）。
+   源代码模式里当前这一处是普通的选中蓝底，本来就分得清 */
+.md-search-hit, .cm-search-hit { background: color-mix(in oklab, var(--gold) 45%, transparent); color: var(--text); }
+:is(.cm-s-inner, #typora-source .CodeMirror) .cm-search-hit { color: var(--text); }   /* 代码高亮的红、绿压在金底上看不清 */
+#md-searchpanel input:focus {
+  outline: none; box-shadow: none;
+  border-color: color-mix(in oklab, var(--gold) 72%, transparent);
+}
+.searchpanel-search-option-btn.active { background: color-mix(in oklab, var(--gold) 26%, transparent); color: var(--text); }
+/* 侧边栏右边缘，鼠标停上去的提示条：Typora 写死蓝色 */
+#typora-sidebar-resizer:not(.dragging) .typora-sidebar-resizer-bar:hover { background: color-mix(in oklab, var(--gold) 45%, transparent); opacity: 1; width: 3px; }
+
+/* ---- 搜索框和弹窗：「书目」 ----
+   和侧边栏同一套：仿宋金色标题配渐隐金线，输入处只画一条线，选中是一抹金墨，主按钮淡金。
+   右键菜单、字数弹窗、文件对话框是系统画的，改不了。
+   整节包在 @media screen 里：打印用不到。 */
+@media screen {
+:is(.modal-content, #typora-quick-open, .auto-suggest-container, #toc-dropmenu, .ty-tooltip, #md-notification, #md-searchpanel, #zoom-hint) {
+  --ink: linear-gradient(to right, color-mix(in oklab, var(--gold) 26%, transparent), color-mix(in oklab, var(--gold) 7%, transparent) 60%, transparent 92%);
+  --title-line: linear-gradient(to right, color-mix(in oklab, var(--gold) 45%, transparent), color-mix(in oklab, var(--gold) 26%, transparent) 35%, transparent 85%);
+  font-family: var(--font-body);
+}
+/* 浮起来的一张纸 */
+:is(.modal-content, #typora-quick-open, .auto-suggest-container, #toc-dropmenu, .ty-tooltip, #md-notification, #zoom-hint) {
+  color: var(--text); border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 8px 26px rgb(0 0 0 / .45);
+}
+/* 弹出的大纲不在这里写底色：它有自己的纸纹（见「窗口与纹理」），background 会把纸纹清掉 */
+:is(.modal-content, #typora-quick-open, .auto-suggest-container, .ty-tooltip, #md-notification, #zoom-hint) { background: var(--surface); }
+:is(.ty-tooltip, #zoom-hint) { box-shadow: 0 2px 8px rgb(0 0 0 / .4); }
+.ty-tooltip { filter: none; padding: 4px 9px; line-height: 1.4; }
+
+/* 对话框。按钮靠右排，主按钮放最右边 */
+.modal .modal-dialog { font-size: 13.5px; }
+.modal-content { text-align: left; }
+.modal-header { padding: 14px 18px 0; min-height: 0; border: 0; }
+.modal-header .close { color: var(--muted); text-shadow: none; opacity: 1; }
+.modal-title { font: 400 1.2em/1.5 var(--font-heading); letter-spacing: .08em; color: var(--gold); padding-bottom: 6px; background: var(--title-line) left bottom / 100% 1px no-repeat; }
+.modal-title:empty { display: none; }
+.modal-body { padding: 12px 18px 4px; line-height: 1.7; }
+.modal-body .row { margin: 0; text-align: left; }
+.modal-footer { margin: 0; padding: 14px 18px 16px; border: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.modal-footer::before, .modal-footer::after { display: none; }   /* bootstrap 清浮动用的空格子，会多占一份间距 */
+.modal-footer .btn + .btn { margin: 0; }
+.modal-footer .btn-primary { order: 9; }
+.modal-footer .image-create-folder-dialog-help { order: -1; margin-right: auto !important; }
+:is(.modal-footer, .md-notification-content) .btn {
+  padding: 3px 14px; border: 1px solid var(--line); border-radius: 3px; box-shadow: none; text-shadow: none;
+  background: var(--hair); color: var(--text); font-family: var(--font-body); line-height: 1.5;
+}
+:is(.modal-footer, .md-notification-content) .btn:hover { background: var(--line); color: var(--text); }
+.modal-footer .btn.btn-primary { background: color-mix(in oklab, var(--gold) 26%, transparent); border-color: color-mix(in oklab, var(--gold) 45%, transparent); }
+.modal-footer .btn.btn-primary:hover { background: color-mix(in oklab, var(--gold) 45%, transparent); }
+.modal-footer .btn:focus-visible { outline: 1px solid color-mix(in oklab, var(--gold) 72%, transparent); outline-offset: 1px; }
+.modal .checkbox label { color: var(--muted); padding: 0; display: flex; align-items: center; gap: 8px; }
+.modal .checkbox input { position: static; flex: none; margin: 0; width: 14px; height: 14px; }   /* 其余同任务列表的勾选框 */
+#table-insert-dialog .col-lg-6 { width: 50%; margin: 0; padding: 0 8px 0 0; }
+#table-insert-dialog .col-lg-6 + .col-lg-6 { padding: 0 0 0 8px; }
+#table-insert-dialog .input-group { width: 100%; }
+#table-insert-dialog .input-group-addon { background: none; border: 0; color: var(--muted); font: inherit; padding: 0 4px 0 0; }
+#table-insert-dialog .form-control { height: 28px; margin: 0; }
+
+/* 输入处：只画一条线，光标在里面时变亮 */
+:is(.modal .form-control, #md-searchpanel .form-control, #typora-quick-open-input input) {
+  background: none; border: 0; border-bottom: 1px solid color-mix(in oklab, var(--gold) 26%, transparent); border-radius: 0; box-shadow: none; color: var(--text); font-family: var(--font-body);
+}
+:is(.modal .form-control, #md-searchpanel .form-control, #typora-quick-open-input input):focus { outline: none; box-shadow: none; border-bottom-color: color-mix(in oklab, var(--gold) 72%, transparent); }
+
+/* 查找替换：和标题栏连成一条书桌边，从上面拉下来 */
+#md-searchpanel { background-color: var(--veil-color); border-bottom: var(--chrome-edge); box-shadow: 0 6px 18px rgb(0 0 0 / .35); padding: 5px 14px 4px 18px; font-size: 13px; line-height: 1.5; }
+.mac-seamless-mode #md-searchpanel { padding-top: calc(var(--title-bar-height, 28px) + 2px); max-height: calc(var(--title-bar-height, 28px) + 36px); }
+.mac-seamless-mode #md-searchpanel.searchpanel-replace-mode:not(.searchpanel-msg-mode) { max-height: calc(var(--title-bar-height, 28px) + 71px); }   /* 下面藏着替换结果的提示行，出现时 Typora 会放高，别盖住它 */
+/* 侧边栏开着时只占正文那一段，不然会盖住侧边栏的标签和头几条（Typora 在 Windows / Linux 上本来就这样，Mac 上没有） */
+.pin-outline #md-searchpanel { left: var(--sidebar-width); width: auto; }
+#md-searchpanel .ty-search-panel-row { display: flex; align-items: center; height: 29px; }
+#md-searchpanel :is(.btn, .input-group-addon) { background: none; border: 0; box-shadow: none; width: auto; height: 26px; font: 13px/26px var(--font-body); color: var(--muted); }
+#md-searchpanel .btn:not(.close-btn):hover { color: var(--gold); box-shadow: none; }
+#md-searchpanel .input-group-addon.close-btn { margin-left: auto; opacity: 1; }
+#md-searchpanel .input-group-addon.close-btn:hover { color: var(--gold); }
+#md-searchpanel .input-group-addon.close-btn .ion-close-round { padding: 0 4px; }
+#md-searchpanel .search-type-selection { width: 62px; text-align: left; padding: 0; color: var(--gold-text); }
+#md-searchpanel .search-type-selection label { margin: 0; font-weight: 400; }
+#md-searchpanel.searchpanel-replace-mode #md-search-type-label { visibility: visible; }   /* 展开替换后「查找」两个字照样显示（Typora 默认会藏掉） */
+#md-searchpanel.searchpanel-replace-mode #md-search-type-label .fa { visibility: hidden; }
+#md-searchpanel input { height: 26px; font: 13.5px/1.4 var(--font-body); padding: 0 8px; }
+#md-searchpanel #search-panel-input { padding-right: 92px; }
+#md-searchpanel #searchpanel-search-group > div:last-child { padding-left: 12px; white-space: nowrap; }
+#md-searchpanel #search-panel-status { min-width: 52px; font-variant-numeric: tabular-nums; }
+#search-panel-status .error-message { color: var(--vermilion); }
+#md-searchpanel .searchpanel-search-option-btn { border-color: transparent; color: var(--muted); top: 5px; margin: 0; }
+#md-searchpanel .searchpanel-search-option-btn:hover { color: var(--text); background: var(--hair); }
+#md-searchpanel .searchpanel-search-option-btn.active { color: var(--text); background: color-mix(in oklab, var(--gold) 26%, transparent); }
+#md-searchpanel #searchpanel-msg { background: none; border: 0; padding: 0; margin: 2px 0 6px; font-size: 13px; }
+#searchpanel-msg .alert { background: none; border: 0; margin: 0; padding: 2px 0; color: var(--text); }
+#searchpanel-msg .searchpanel-msg-icon { color: var(--malachite); }
+#searchpanel-msg .searchpanel-msg-btn { color: var(--gold-text); font-size: 13px; text-underline-offset: 3px; }
+
+/* 快速打开 */
+#typora-quick-open { padding: 12px 0 8px; margin-left: -210px; }
+.mac-seamless-mode #typora-quick-open { top: calc(var(--title-bar-height, 28px) + 12px); }
+#typora-quick-open-input { padding: 0 16px 8px; }
+#typora-quick-open-input input { box-sizing: border-box; height: 32px; max-height: none; padding: 0 4px; font-size: 15px; line-height: 1.5; }
+:is(.ty-quick-open-category, .ty-quick-open-category.ty-has-prev) .ty-quick-open-category-title { height: 22px; margin-top: 6px; padding: 0 18px; border: 0; opacity: 1; font: 400 13px/22px var(--font-heading); letter-spacing: .08em; color: var(--gold-text); }
+.typora-quick-open-item { height: auto; margin: 0 8px; padding: 4px 10px 5px; border-radius: 3px; }
+.typora-quick-open-item-title { font-size: 14px; line-height: 21px; white-space: nowrap; text-overflow: ellipsis; }
+.typora-quick-open-item-path { margin: 0; font-size: 12px; line-height: 16px; opacity: 1; color: var(--muted); white-space: nowrap; }
+.typora-quick-open-item:hover { background: var(--hair); }
+
+/* 候选列表 */
+.auto-suggest-container { padding: 6px; font-size: 14px; line-height: 1.5; }
+.auto-suggest-container li { padding: 3px 12px 3px 4px; border-radius: 3px; }
+.auto-suggest-container li:not(:has(.ty-file-icon, .ty-emoji-icon)) { padding-left: 10px; }
+.auto-suggest-container li:hover { background: var(--hair); }
+.auto-suggest-container :is(.ty-file-icon, .ty-emoji-icon) { width: 28px; padding: 0; font-style: normal; }
+:is(.typora-quick-open-item.active, .auto-suggest-container li.active) { background: var(--ink); color: var(--text); }
+
+/* 提示条：Typora 默认是贴着顶边的整条，这里做成浮在标题栏下面的一张条子。显示和隐藏仍由 Typora 控制 */
+.md-notification-container { background: none; box-shadow: none; top: 8px; }
+.mac-seamless-mode .md-notification-container { top: calc(var(--title-bar-height, 28px) + 8px); }
+#md-notification, .mac-seamless-mode #md-notification { width: auto; min-width: 300px; max-width: min(640px, 100%); padding: 2px 10px 2px 0; }
+#md-notification::before { top: 14px; left: 16px; color: var(--gold); }
+#md-notification .md-notification-content { align-items: center; }
+#md-notification p { font-size: 13.5px; line-height: 1.6; padding-left: 42px; margin: 8px 14px 8px 0; }
+#md-notification .btn { padding: 2px 11px; margin: 6px 0 6px 6px; font-size: 13px; }
+
+/* 右上角弹出的大纲：条目和侧边栏同一套。Typora 在这里不标当前这一条 */
+#toc-dropmenu { padding: 12px 0 8px; right: 8px; }
+.mac-seamless-mode #toc-dropmenu { top: calc(var(--title-bar-height, 28px) + 6px); max-height: calc(100% - var(--title-bar-height, 28px) - 16px); }
+#toc-dropmenu .outline-title { float: none; display: block; margin: 0 20px; padding: 0 0 6px; font: 400 16px/1.5 var(--font-heading); letter-spacing: .12em; color: var(--gold); background: var(--title-line) left bottom / 100% 1px no-repeat; }
+#toc-dropmenu #pin-outline-btn { position: absolute; top: 12px; right: 14px; color: var(--muted); }
+#toc-dropmenu .outline-title-divider { display: none; }
+#toc-dropmenu #toc-content { padding: 8px 0; --off: 1; }
+#toc-dropmenu #toc-content:not(:has(.outline-h1)) { --off: 2; }
+#toc-dropmenu .outline-h1 { --lv: 1; } #toc-dropmenu .outline-h2 { --lv: 2; } #toc-dropmenu .outline-h3 { --lv: 3; }
+#toc-dropmenu .outline-h4 { --lv: 4; } #toc-dropmenu .outline-h5 { --lv: 5; } #toc-dropmenu .outline-h6 { --lv: 6; }
+#toc-dropmenu .outline-item, #toc-dropmenu .outline-item:hover { margin: 0 8px; border: 0; border-radius: 3px; line-height: 1.45; padding: 4px 8px 4px calc(12px + (var(--lv) - var(--off)) * 14px); }
+#toc-dropmenu .outline-item:hover { background: var(--hair); }
+#toc-dropmenu .outline-expander { display: none; }
+#toc-dropmenu .outline-label { font-size: .93em; color: var(--muted); }
+#toc-dropmenu .outline-label:hover { text-decoration: none; }
+#toc-dropmenu .outline-h1 > .outline-item .outline-label { font-family: var(--font-heading); font-size: 1.1em; color: var(--vermilion); }
+#toc-dropmenu .outline-h2 > .outline-item .outline-label { font-size: 1em; color: var(--text); }
+#toc-dropmenu .outline-label :is(strong, em, code) { color: inherit; }
+#toc-dropmenu .outline-label code { background: none; border: 0; padding: 0; font-family: var(--font-code-inline); }
+
+/* 放大缩小时右上角的提示 */
+.mac-seamless-mode #zoom-hint { top: calc(var(--title-bar-height, 28px) + 8px); }
+#zoom-hint { font-size: 13.5px; }
+#zoom-hint .zoom-hint-button { border-radius: 3px; }
+#zoom-hint .zoom-hint-button:hover { background: var(--line); }
+#zoom-hint #zoom-hint-reset { color: var(--gold-text); border-left: 1px solid var(--line); }
+}
+
+footer.ty-footer { color: var(--muted); }   /* 底色见上面「纹理」一节：宽窗口透明，窄窗口带纹理 */
+#footer-word-count-info { background: var(--surface); color: var(--muted); }
+
+::-webkit-scrollbar-thumb { background: var(--line); }
+::-webkit-scrollbar-thumb:active { background: color-mix(in oklab, var(--text) 26%, transparent); }
+
+/* 源代码模式
+   一行是一个 pre：代码块里的行带 .cm-s-inner，颜色走上面的「语法高亮」；其余是 Markdown 本身，颜色写在这里。
+   Typora 给后者写死了一批颜色（.cm-s-typora-default），不在配色卡上，这里全部换掉。
+   Typora 的记号分得粗：** 和字、# 和标题都连在同一个标签里，单靠样式没法只改符号的颜色。
+   样子是「手稿」：全文等宽，标题的汉字用朱雀仿宋，
+   字号分级但差距比正文模式小，列表、引用的记号用金色，代码块铺一层薄纸 */
+#typora-source {
+  --ch: .6em;   /* 等宽字体一格的宽度 */
+  font-family: "Fumi Marks", var(--font-mono);
+  color: var(--text);
+  background: inherit;   /* Typora 默认只继承底色；改成连纹理一起继承，顶上标题栏那一条才有纹理 */
+}
+/* 关连字，同代码块：源代码要看到原样的字符，否则 ## 粘成一片、-> 变成箭头。Typora 在 pre 上又打开了一次，所以两处都写 */
+#typora-source, #typora-source pre { font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
+/* 标题栏：编辑区盖在 titlebar 上面，那里的书桌边露不出来，在编辑区顶上照样画一条 */
+.mac-seamless-mode #typora-source::before {
+  content: "";
+  position: absolute; top: 0; left: 0; right: 0; z-index: 3;
+  height: var(--title-bar-height); box-sizing: border-box;
+  border-bottom: var(--chrome-edge);
+  pointer-events: none;   /* 底色和纸纹跟标题栏写在一起，见「书桌边」 */
+}
+#typora-source .CodeMirror-cursor { border-left: 2px solid var(--gold); }   /* Typora 在源代码模式里写的是 3px */
+#typora-source .CodeMirror-activeline-background { background: color-mix(in oklab, var(--gold) 7%, transparent); }   /* Typora 写死灰色 */
+#typora-source .cm-strong { color: var(--strong); }
+#typora-source .cm-em { color: var(--gold); }
+#typora-source .cm-strong.cm-em,
+#typora-source .cm-strong.cm-em + .cm-em { color: var(--strong); }   /* 后一条：***粗斜体*** 的最后一个星号，Typora 只标成斜体 */
+#typora-source .cm-del { color: var(--muted); }
+#typora-source .cm-link, #typora-source .cm-url { color: var(--link); text-decoration-color: color-mix(in oklab, var(--malachite) 45%, transparent); text-underline-offset: .2em; }
+#typora-source pre:not(.cm-s-inner) .cm-comment { color: var(--code-text); }   /* 行内代码、公式。代码块里的注释不在内，走次要色 */
+/* 标题：颜色同正文模式（一、二、四级朱砂，三、六级金，五级正文色），里面的加粗、斜体、代码跟着走，链接保留自己的颜色。
+   Typora 把字号写在里面的标签上，这里改到整行，标签跟着继承 */
+#typora-source pre.cm-header { color: var(--vermilion); font-family: var(--font-source-heading); font-weight: var(--heading-weight); }
+#typora-source pre.cm-header .cm-header { font-size: inherit; line-height: inherit; font-weight: inherit; }
+#typora-source pre.cm-header .cm-header:not(.cm-link) { color: inherit; }
+#typora-source pre.cm-header1 { font-size: 1.6em; }
+#typora-source pre.cm-header2 { font-size: 1.35em; }
+#typora-source pre.cm-header3 { font-size: 1.18em; }
+#typora-source pre.cm-header4 { font-size: 1.12em; }
+#typora-source pre:is(.cm-header5, .cm-header6) { font-size: 1em; font-family: var(--font-mono); font-weight: 700; }
+#typora-source pre:is(.cm-header3, .cm-header6) { color: var(--gold); }
+#typora-source pre.cm-header5 { color: var(--text); }
+#typora-source pre:not(.cm-s-inner) :is(.cm-atom, .cm-number):not(.cm-header, .cm-strong, .cm-em, .cm-del, .cm-link, .cm-comment, .cm-tag, .cm-string) { color: var(--text); }   /* 引用、警示块：和正文模式一样用正文色 */
+/* 结构记号：列表的 - 和 1.、引用的 >、分隔线 */
+#typora-source pre:not(.cm-s-inner) .cm-block-start:is(.cm-variable-2, .cm-variable-3, .cm-keyword, .cm-atom, .cm-number),
+#typora-source .cm-hr { color: var(--gold); }
+#typora-source pre:not(.cm-s-inner) .cm-string { color: var(--muted); }   /* 链接的括号、图片地址、链接标题 */
+/* 链接的地址退后，把位置让给链接文字。后一条：链接后面紧跟着脚注时，脚注号也会被前一条选中，改回来 */
+#typora-source pre:not(.cm-s-inner) .cm-string + .cm-link { color: var(--muted); text-decoration: none; }
+#typora-source pre:not(.cm-s-inner) .cm-link + .cm-string + .cm-link + .cm-string + .cm-link { color: var(--link); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--malachite) 45%, transparent); }
+#typora-source pre:not(.cm-s-inner) .cm-tag { color: var(--vermilion); }   /* HTML 标签，同代码块 */
+#typora-source pre:not(.cm-s-inner) .cm-attribute { color: var(--ultramarine); }
+#typora-source pre:not(.cm-s-inner) .cm-attribute ~ .cm-string { color: var(--malachite); }
+#typora-source pre:not(.cm-s-inner) .cm-tag:has(+ .cm-string) { color: var(--link); }   /* 图片的 ![说明]：Typora 把它也标成标签，靠后面紧跟着地址认出来 */
+#typora-source .cm-formatting-task.cm-meta { color: var(--muted); }           /* [ ] */
+#typora-source .cm-formatting-task.cm-property { color: var(--malachite); }   /* [x] */
+/* 长列表项、长引用：换行后和文字对齐，不退回最左边。--n 是缩进几格，嵌套的看行首有几个空格 */
+#typora-source pre:not(.cm-s-inner):is(.cm-atom, .cm-number, :has(> span > .cm-block-start:is(.cm-variable-2, .cm-variable-3, .cm-keyword))) {
+  --n: 2;
+  padding-left: calc(4px + var(--n) * var(--ch));   /* 4px 是 Typora 给每行的留白 */
+  text-indent: calc(var(--n) * var(--ch) * -1);
+}
+#typora-source pre .cm-overlay::after { text-indent: 0; }   /* Typora 给光标所在行的行首空格画的小圆点，不清零会被缩进带到行号旁边 */
+#typora-source pre:not(.cm-s-inner, .cm-atom, .cm-number):has(> span > .cm-startspace-1 ~ .cm-block-start) { --n: 4; }
+#typora-source pre:not(.cm-s-inner, .cm-atom, .cm-number):has(> span > .cm-startspace-3 ~ .cm-block-start) { --n: 6; }
+/* 代码块的薄纸底，同正文模式的代码块；左边多铺一点，字不贴边 */
+#typora-source pre.cm-s-inner {
+  background: var(--sheet);
+  box-shadow: -10px 0 0 var(--sheet);
+}
+/* 行号：默认几乎看不见；光标所在的行用金色 */
+#typora-source .CodeMirror-gutter-wrapper { font-family: var(--font-mono); opacity: 1; }
+#typora-source .CodeMirror-linenumber { color: color-mix(in oklab, var(--muted) 72%, transparent); }
+#typora-source .CodeMirror-activeline .CodeMirror-linenumber { color: var(--gold); }
+
+/* =========================================================
+   Mermaid 图表：「薄纸墨线」
+
+   节点是一张薄纸加细边，和代码块、引用同一副骨架；连线用淡金；要区分类别时才上颜料（淡底 + 同色的边）。
+   - 用户自己写的颜色（classDef、style、linkStyle）是带在图里的，比这里优先；所以连线、节点的规则不加 !important，
+     只有 Mermaid 把颜色写死在行内的地方才加。
+   - 选择器不用 .mermaid-svg：Typora 画完才加那个类，而画的时候要量字宽，字体必须那时就生效。
+   ========================================================= */
+
+#write :is([lang="mermaid"], [lang="sequence"], [lang="flow"]) {
+  --dg-node: var(--surface);
+  --dg-node-line: color-mix(in oklab, var(--text) 45%, var(--bg));
+  --dg-edge: color-mix(in oklab, var(--gold) 72%, var(--bg));
+  --dg-group: color-mix(in oklab, var(--text) 3%, transparent);
+  --dg-group-line: color-mix(in oklab, var(--gold) 26%, transparent);
+  --dg-note: color-mix(in oklab, var(--gold) 14%, var(--bg));
+  --dg-note-line: color-mix(in oklab, var(--gold) 45%, var(--bg));
+  --dg-cat: 26%; --dg-cat-line: 72%; --dg-cat-stroke: 72%; --dg-pie: 45%; --dg-pie-lo: 26%;
+  /* 分类色：六种颜料，后六个是同一颜料的淡一档 */
+  --dg-p0: var(--gold); --dg-p1: var(--malachite); --dg-p2: var(--vermilion);
+  --dg-p3: var(--ultramarine); --dg-p4: var(--folium); --dg-p5: var(--text);
+  --dg-cat-lo: 14%;
+  --dg-c0: color-mix(in oklab, var(--dg-p0) var(--dg-cat), var(--bg)); --dg-c1: color-mix(in oklab, var(--dg-p1) var(--dg-cat), var(--bg));
+  --dg-c2: color-mix(in oklab, var(--dg-p2) var(--dg-cat), var(--bg)); --dg-c3: color-mix(in oklab, var(--dg-p3) var(--dg-cat), var(--bg));
+  --dg-c4: color-mix(in oklab, var(--dg-p4) var(--dg-cat), var(--bg)); --dg-c5: color-mix(in oklab, var(--dg-p5) var(--dg-cat), var(--bg));
+  --dg-c6: color-mix(in oklab, var(--dg-p0) var(--dg-cat-lo), var(--bg)); --dg-c7: color-mix(in oklab, var(--dg-p1) var(--dg-cat-lo), var(--bg));
+  --dg-c8: color-mix(in oklab, var(--dg-p2) var(--dg-cat-lo), var(--bg)); --dg-c9: color-mix(in oklab, var(--dg-p3) var(--dg-cat-lo), var(--bg));
+  --dg-c10: color-mix(in oklab, var(--dg-p4) var(--dg-cat-lo), var(--bg)); --dg-c11: color-mix(in oklab, var(--dg-p5) var(--dg-cat-lo), var(--bg));
+  --dg-l0: color-mix(in oklab, var(--dg-p0) var(--dg-cat-line), var(--bg)); --dg-l1: color-mix(in oklab, var(--dg-p1) var(--dg-cat-line), var(--bg));
+  --dg-l2: color-mix(in oklab, var(--dg-p2) var(--dg-cat-line), var(--bg)); --dg-l3: color-mix(in oklab, var(--dg-p3) var(--dg-cat-line), var(--bg));
+  --dg-l4: color-mix(in oklab, var(--dg-p4) var(--dg-cat-line), var(--bg)); --dg-l5: color-mix(in oklab, var(--dg-p5) var(--dg-cat-line), var(--bg));
+  --dg-s0: color-mix(in oklab, var(--dg-p0) var(--dg-cat-stroke), var(--bg));
+  --dg-s1: color-mix(in oklab, var(--dg-p1) var(--dg-cat-stroke), var(--bg));
+  --dg-s2: color-mix(in oklab, var(--dg-p2) var(--dg-cat-stroke), var(--bg));
+  --dg-s3: color-mix(in oklab, var(--dg-p3) var(--dg-cat-stroke), var(--bg));
+  --dg-s4: color-mix(in oklab, var(--dg-p4) var(--dg-cat-stroke), var(--bg));
+  --dg-s5: color-mix(in oklab, var(--dg-p5) var(--dg-cat-stroke), var(--bg));
+  --dg-f0: color-mix(in oklab, var(--dg-p0) var(--dg-pie), var(--bg));
+  --dg-f1: color-mix(in oklab, var(--dg-p1) var(--dg-pie), var(--bg));
+  --dg-f2: color-mix(in oklab, var(--dg-p2) var(--dg-pie), var(--bg));
+  --dg-f3: color-mix(in oklab, var(--dg-p3) var(--dg-pie), var(--bg));
+  --dg-f4: color-mix(in oklab, var(--dg-p4) var(--dg-pie), var(--bg));
+  --dg-f5: color-mix(in oklab, var(--dg-p5) var(--dg-pie), var(--bg));
+  --dg-f6: color-mix(in oklab, var(--dg-p0) var(--dg-pie-lo), var(--bg));
+  --dg-f7: color-mix(in oklab, var(--dg-p1) var(--dg-pie-lo), var(--bg));
+  --dg-f8: color-mix(in oklab, var(--dg-p2) var(--dg-pie-lo), var(--bg));
+  --dg-f9: color-mix(in oklab, var(--dg-p3) var(--dg-pie-lo), var(--bg));
+  --dg-f10: color-mix(in oklab, var(--dg-p4) var(--dg-pie-lo), var(--bg));
+  --dg-f11: color-mix(in oklab, var(--dg-p5) var(--dg-pie-lo), var(--bg));
+  --dg-muted: var(--muted);
+}
+
+
+/* ---- 字：全部用正文字体 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg { color: var(--text); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(text, tspan, foreignObject, foreignObject *) { font-family: var(--font-body) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(text, tspan) { fill: var(--text); stroke: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.nodeLabel, .edgeLabel, .cluster-label, .label) { color: var(--text); fill: var(--text); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg foreignObject strong { color: var(--strong); font-weight: 600; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg foreignObject em { color: var(--gold); }
+
+/* ---- 节点。手绘库画的形状是两条 path：第一条填色，第二条描边 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node :is(rect, circle, ellipse, polygon, path).label-container,
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node > :is(rect, circle, ellipse, polygon).basic { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1px; filter: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node > rect.label-container:not([rx], .cluster) { rx: 3px; ry: 3px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node :is(g.label-container, g.outer-path) > path:first-child { fill: var(--dg-node); stroke: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node :is(g.label-container, g.outer-path) > path:nth-child(2) { fill: none; stroke: var(--dg-node-line); stroke-width: 1px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node .label > rect { fill: none; stroke: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node .divider path { fill: none; stroke: var(--dg-node-line); stroke-width: 1px; }
+
+/* ---- 连线和箭头 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.flowchart-link, .relation, .transition, .relationshipLine) { stroke: var(--dg-edge); stroke-width: 1.3px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .edge-thickness-thick { stroke-width: 2.6px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .edge-thickness-invisible { stroke: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg marker :is(path, polygon, circle, line) { stroke: var(--dg-edge); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg marker:not(.extension, .aggregation, .er, .lollipop) :is(path, polygon, circle):not([fill="none"]) { fill: var(--dg-edge); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg marker:is(.extension, .aggregation, .lollipop) :is(path, polygon, circle) { fill: var(--bg); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg marker.er circle { fill: var(--bg); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg marker.er path { fill: none; }
+/* 线上的字：垫一层底色，线从字下面穿过时不打架 */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.labelBkg, .edgeLabel, .edgeLabel p) { background: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .labelBkg:has(p) { background: color-mix(in oklab, var(--bg) 72%, transparent); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .edgeLabel { color: color-mix(in oklab, var(--text) 72%, var(--muted)); }
+
+/* ---- 子图、分组 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .cluster > rect { fill: var(--dg-group); stroke: var(--dg-group-line); stroke-width: 1px; rx: 3px; ry: 3px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .cluster-label :is(.nodeLabel, p) { color: var(--gold-text); }
+
+/* ---- 时序图 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg rect.actor { fill: var(--dg-node); stroke: var(--dg-node-line); rx: 3px; ry: 3px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .actor-line { stroke: color-mix(in oklab, var(--text) 26%, transparent); stroke-width: 1px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .actor-man { stroke: var(--dg-edge) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .actor-man :is(line, circle, path) { stroke: var(--dg-edge); fill: var(--dg-node); stroke-width: 1.5px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.messageLine0, .messageLine1) { stroke: var(--dg-edge); stroke-width: 1.3px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg [class^="activation"] { fill: var(--dg-c0); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg rect.note { fill: var(--dg-note); stroke: var(--dg-note-line); rx: 3px; ry: 3px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .loopLine { stroke: var(--dg-note-line); stroke-width: 1px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .labelBox { fill: var(--dg-note); stroke: var(--dg-note-line); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.labelText, .labelText > tspan) { fill: var(--gold-text); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.loopText, .loopText > tspan, .sectionTitle, .sectionTitle > tspan) { fill: var(--dg-muted); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg rect.rect[fill="transparent"] { fill: var(--dg-group); stroke: var(--dg-group-line); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sequenceNumber { fill: var(--bg); }
+
+/* ---- 甘特图：字从 11px 放大到 13px ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .section { opacity: 1; fill: transparent; stroke: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.section0, .section2) { fill: color-mix(in oklab, var(--text) 3%, transparent); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .exclude-range { fill: color-mix(in oklab, var(--text) 3%, transparent); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .grid .tick line { stroke: var(--line); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .grid path { stroke: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .grid .tick text { fill: var(--dg-muted); font-size: 11px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.taskText, .taskTextOutsideRight, .taskTextOutsideLeft, .sectionTitle) { font-size: 13px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .task { stroke-width: 1px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .task:is(.task0, .task1, .task2, .task3) { fill: var(--dg-c0); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .task:is(.active0, .active1, .active2, .active3) { fill: var(--dg-c3); stroke: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .task:is(.done0, .done1, .done2, .done3) { fill: var(--dg-c11); stroke: color-mix(in oklab, var(--text) 26%, var(--bg)); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .task:is(.crit0, .crit1, .crit2, .crit3) { fill: var(--dg-c2); stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .task:is(.activeCrit0, .activeCrit1, .activeCrit2, .activeCrit3) { fill: var(--dg-c3); stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .task:is(.doneCrit0, .doneCrit1, .doneCrit2, .doneCrit3) { fill: var(--dg-c11); stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.taskText, .taskTextOutsideRight, .taskTextOutsideLeft) { fill: var(--text) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg [class*="doneText"], #write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg [class*="doneCritText"] { fill: var(--dg-muted) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .today { stroke: var(--vermilion); stroke-width: 1.5px; }
+
+/* ---- 图的标题：用标题字体、朱砂红 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.titleText, .pieTitleText, .packetTitle, .chart-title text, .main > .title text),
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg > text[font-size="4ex"] { font-family: var(--font-heading) !important; font-size: 20px; font-weight: 400; fill: var(--vermilion); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg > text[font-size="4ex"] { font-size: 26px; }   /* 时间线、旅程图整张会缩小，字要大一点 */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .radarTitle { font-family: var(--font-heading) !important; font-size: 20px; fill: var(--vermilion); transform: translateY(-12px); }
+
+/* ---- 状态图 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .statediagram-cluster rect.outer { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .statediagram-cluster rect.inner { fill: color-mix(in oklab, var(--bg) 72%, var(--dg-node)); stroke: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .statediagram-cluster rect.divider { fill: none; stroke: var(--dg-node-line); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node .state-start { fill: var(--dg-edge); stroke: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node .outer-path > g > path { fill: var(--dg-edge); stroke: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node .outer-path:has(> g) > path:nth-child(2) { stroke: var(--dg-edge); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node:is(.statediagram-state) > g:not(.label, .label-container) > path { fill: var(--dg-edge); stroke: var(--dg-edge); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node:is(.statediagram-state):has(> polygon, > g:not(.label) > path:nth-child(2)) > g:not(.label) > path { stroke-width: 1px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .statediagram-note .label-container > path:first-child,
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node:has(> .noteLabel) .label-container > path:first-child { fill: var(--dg-note) !important; stroke: none !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .statediagram-note .label-container > path:nth-child(2),
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node:has(> .noteLabel) .label-container > path:nth-child(2) { fill: none !important; stroke: var(--dg-note-line) !important; }
+
+/* ---- 实体关系图：隔行，和主题的表格一样 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .row-rect-odd > path { fill: transparent; stroke: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .row-rect-even > path:first-child { fill: color-mix(in oklab, var(--text) 3%, transparent); stroke: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .row-rect-even > path:nth-child(2) { fill: none; stroke: none; }
+
+/* ---- 饼图 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .pieCircle { stroke: var(--bg); stroke-width: 2px; opacity: 1; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .pieOuterCircle { stroke: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .legend rect { stroke-width: 1px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.slice, .legend text) { font-size: 15px; }
+
+/* ---- 思维导图、时间线、看板 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node .label-container, #write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node .node-bkg { stroke-width: 1px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node.section-root > :is(circle, rect, path, polygon).label-container { fill: color-mix(in oklab, var(--vermilion) var(--dg-cat), var(--bg)); stroke: color-mix(in oklab, var(--vermilion) var(--dg-cat-line), var(--bg)); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.mindmap-node, .timeline-node) line { stroke: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .edge { fill: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .lineWrapper line { stroke: var(--dg-edge); stroke-width: 1.3px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .items .node > rect { fill: var(--dg-node); stroke: var(--dg-node-line); }
+
+/* ---- Git 图 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .branch { stroke: color-mix(in oklab, var(--text) 26%, transparent); stroke-width: 1px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .commit-label-bkg { fill: var(--bg); opacity: .72; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .commit-label { fill: var(--text); font-size: 12px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .tag-label-bkg { fill: var(--dg-note); stroke: var(--dg-note-line); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .tag-label { font-size: 12px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .tag-hole { fill: var(--dg-note-line); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.commit-merge, .commit-reverse, .commit-highlight-inner) { fill: var(--bg) !important; stroke: var(--bg) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .arrow { stroke-width: 3px; }
+
+/* ---- 旅程图 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .face { fill: color-mix(in oklab, var(--gold) 72%, var(--bg)); stroke: var(--gold); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .face ~ g :is(circle, path, line) { fill: var(--bg); stroke: var(--bg); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mouth { fill: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .task-line { stroke: color-mix(in oklab, var(--text) 26%, transparent); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(rect.journey-section, rect.task[class*="task-type"]) { rx: 3px; ry: 3px; stroke-width: 1px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg div:is(.journey-section, .task) .label { color: var(--text); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg > line[stroke="currentColor"] { stroke: var(--dg-edge); stroke-width: 1.5px; }
+
+/* ---- 象限图、XY 图、雷达图、数据包图 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .quadrant rect { fill: color-mix(in oklab, var(--text) 3%, transparent); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .quadrant:nth-child(odd) rect { fill: var(--hair); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .quadrant text { fill: var(--dg-muted); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .border line { stroke: var(--dg-node-line) !important; stroke-width: 1px !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .data-point circle { fill: var(--vermilion); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .data-point text { font-size: 13px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .main > rect.background { fill: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.axis-line, .axisl-line, .axisr-line, .ticks) path { stroke: color-mix(in oklab, var(--text) 26%, transparent); stroke-width: 1px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.bottom-axis, .left-axis, .top-axis, .right-axis) text { fill: var(--dg-muted); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg [class^="line-plot"] path { stroke-width: 2px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg [class^="bar-plot"] rect { stroke-width: 1px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .radarGraticule { fill: color-mix(in oklab, var(--text) 3%, transparent); stroke: var(--line); fill-opacity: 1; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .radarAxisLine { stroke: color-mix(in oklab, var(--text) 26%, transparent); stroke-width: 1px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.radarAxisLabel, .radarLegendText) { font-size: 14px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .packetBlock { fill: var(--dg-node); stroke: var(--dg-node-line); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .packetByte { fill: var(--dg-muted); font-size: 11px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .packetLabel { font-size: 13px; }
+
+/* ---- 桑基图、方块图、架构图、树图 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .links .link { mix-blend-mode: normal !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .links .link path { stroke: var(--line); stroke-opacity: 1; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .block rect.composite { fill: var(--dg-group); stroke: var(--dg-group-line); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .architecture-edges .edge { stroke: var(--dg-edge); stroke-width: 1.5px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .architecture-edges .arrow { fill: var(--dg-edge); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .architecture-groups .node-bkg { stroke: var(--dg-group-line); fill: var(--dg-group); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .architecture-service svg rect { fill: var(--dg-c0) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .architecture-groups svg rect { fill: transparent !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.architecture-service, .architecture-groups) svg :is(path, line, circle, ellipse) { stroke: var(--gold) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .treemapSection { fill: var(--dg-group); stroke: var(--dg-group-line); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.treemapLabel, .treemapValue, .treemapSectionLabel, .treemapSectionValue) { fill: var(--text) !important; }
+
+/* ---- 按顺序上色的部件 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .pieCircle:nth-of-type(1) { fill: var(--dg-f0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .legend:nth-child(1 of .legend) rect { fill: var(--dg-f0) !important; stroke: var(--dg-f0) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node.section-0:not(.section-root) :is(.node-bkg, .label-container) { fill: var(--dg-c0); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .section-edge-0 { stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sections .cluster.section-0 > rect { fill: var(--dg-c0); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .nodes > .node:nth-child(1) > rect:only-child { fill: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .treemapLeafGroup.leaf0x > .treemapLeaf { fill: var(--dg-c0); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .pieCircle:nth-of-type(2) { fill: var(--dg-f1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .legend:nth-child(2 of .legend) rect { fill: var(--dg-f1) !important; stroke: var(--dg-f1) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node.section-1:not(.section-root) :is(.node-bkg, .label-container) { fill: var(--dg-c1); stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .section-edge-1 { stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sections .cluster.section-1 > rect { fill: var(--dg-c1); stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .nodes > .node:nth-child(2) > rect:only-child { fill: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .treemapLeafGroup.leaf1x > .treemapLeaf { fill: var(--dg-c1); stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .pieCircle:nth-of-type(3) { fill: var(--dg-f2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .legend:nth-child(3 of .legend) rect { fill: var(--dg-f2) !important; stroke: var(--dg-f2) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node.section-2:not(.section-root) :is(.node-bkg, .label-container) { fill: var(--dg-c2); stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .section-edge-2 { stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sections .cluster.section-2 > rect { fill: var(--dg-c2); stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .nodes > .node:nth-child(3) > rect:only-child { fill: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .treemapLeafGroup.leaf2x > .treemapLeaf { fill: var(--dg-c2); stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .pieCircle:nth-of-type(4) { fill: var(--dg-f3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .legend:nth-child(4 of .legend) rect { fill: var(--dg-f3) !important; stroke: var(--dg-f3) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node.section-3:not(.section-root) :is(.node-bkg, .label-container) { fill: var(--dg-c3); stroke: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .section-edge-3 { stroke: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sections .cluster.section-3 > rect { fill: var(--dg-c3); stroke: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .nodes > .node:nth-child(4) > rect:only-child { fill: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .treemapLeafGroup.leaf3x > .treemapLeaf { fill: var(--dg-c3); stroke: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .pieCircle:nth-of-type(5) { fill: var(--dg-f4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .legend:nth-child(5 of .legend) rect { fill: var(--dg-f4) !important; stroke: var(--dg-f4) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node.section-4:not(.section-root) :is(.node-bkg, .label-container) { fill: var(--dg-c4); stroke: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .section-edge-4 { stroke: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sections .cluster.section-4 > rect { fill: var(--dg-c4); stroke: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .nodes > .node:nth-child(5) > rect:only-child { fill: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .treemapLeafGroup.leaf4x > .treemapLeaf { fill: var(--dg-c4); stroke: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .pieCircle:nth-of-type(6) { fill: var(--dg-f5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .legend:nth-child(6 of .legend) rect { fill: var(--dg-f5) !important; stroke: var(--dg-f5) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node.section-5:not(.section-root) :is(.node-bkg, .label-container) { fill: var(--dg-c5); stroke: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .section-edge-5 { stroke: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sections .cluster.section-5 > rect { fill: var(--dg-c5); stroke: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .nodes > .node:nth-child(6) > rect:only-child { fill: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .treemapLeafGroup.leaf5x > .treemapLeaf { fill: var(--dg-c5); stroke: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .pieCircle:nth-of-type(7) { fill: var(--dg-f6); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .legend:nth-child(7 of .legend) rect { fill: var(--dg-f6) !important; stroke: var(--dg-f6) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node.section-6:not(.section-root) :is(.node-bkg, .label-container) { fill: var(--dg-c6); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .section-edge-6 { stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sections .cluster.section-6 > rect { fill: var(--dg-c6); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .nodes > .node:nth-child(7) > rect:only-child { fill: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .treemapLeafGroup.leaf6x > .treemapLeaf { fill: var(--dg-c6); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .pieCircle:nth-of-type(8) { fill: var(--dg-f7); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .legend:nth-child(8 of .legend) rect { fill: var(--dg-f7) !important; stroke: var(--dg-f7) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node.section-7:not(.section-root) :is(.node-bkg, .label-container) { fill: var(--dg-c7); stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .section-edge-7 { stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sections .cluster.section-7 > rect { fill: var(--dg-c7); stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .nodes > .node:nth-child(8) > rect:only-child { fill: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .treemapLeafGroup.leaf7x > .treemapLeaf { fill: var(--dg-c7); stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .pieCircle:nth-of-type(9) { fill: var(--dg-f8); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .legend:nth-child(9 of .legend) rect { fill: var(--dg-f8) !important; stroke: var(--dg-f8) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node.section-8:not(.section-root) :is(.node-bkg, .label-container) { fill: var(--dg-c8); stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .section-edge-8 { stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sections .cluster.section-8 > rect { fill: var(--dg-c8); stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .nodes > .node:nth-child(9) > rect:only-child { fill: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .treemapLeafGroup.leaf8x > .treemapLeaf { fill: var(--dg-c8); stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .pieCircle:nth-of-type(10) { fill: var(--dg-f9); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .legend:nth-child(10 of .legend) rect { fill: var(--dg-f9) !important; stroke: var(--dg-f9) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node.section-9:not(.section-root) :is(.node-bkg, .label-container) { fill: var(--dg-c9); stroke: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .section-edge-9 { stroke: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sections .cluster.section-9 > rect { fill: var(--dg-c9); stroke: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .nodes > .node:nth-child(10) > rect:only-child { fill: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .treemapLeafGroup.leaf9x > .treemapLeaf { fill: var(--dg-c9); stroke: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .pieCircle:nth-of-type(11) { fill: var(--dg-f10); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .legend:nth-child(11 of .legend) rect { fill: var(--dg-f10) !important; stroke: var(--dg-f10) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node.section-10:not(.section-root) :is(.node-bkg, .label-container) { fill: var(--dg-c10); stroke: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .section-edge-10 { stroke: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sections .cluster.section-10 > rect { fill: var(--dg-c10); stroke: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .nodes > .node:nth-child(11) > rect:only-child { fill: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .treemapLeafGroup.leaf10x > .treemapLeaf { fill: var(--dg-c10); stroke: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .pieCircle:nth-of-type(12) { fill: var(--dg-f11); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .legend:nth-child(12 of .legend) rect { fill: var(--dg-f11) !important; stroke: var(--dg-f11) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .mindmap-node.section-11:not(.section-root) :is(.node-bkg, .label-container) { fill: var(--dg-c11); stroke: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .section-edge-11 { stroke: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sections .cluster.section-11 > rect { fill: var(--dg-c11); stroke: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .nodes > .node:nth-child(12) > rect:only-child { fill: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .treemapLeafGroup.leaf11x > .treemapLeaf { fill: var(--dg-c11); stroke: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .timeline-node.section--1 .node-bkg { fill: var(--dg-c0); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .timeline-node.section-0 .node-bkg { fill: var(--dg-c1); stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .timeline-node.section-1 .node-bkg { fill: var(--dg-c2); stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .timeline-node.section-2 .node-bkg { fill: var(--dg-c3); stroke: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .timeline-node.section-3 .node-bkg { fill: var(--dg-c4); stroke: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .timeline-node.section-4 .node-bkg { fill: var(--dg-c5); stroke: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .timeline-node.section-5 .node-bkg { fill: var(--dg-c6); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .timeline-node.section-6 .node-bkg { fill: var(--dg-c7); stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .timeline-node.section-7 .node-bkg { fill: var(--dg-c8); stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .timeline-node.section-8 .node-bkg { fill: var(--dg-c9); stroke: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .timeline-node.section-9 .node-bkg { fill: var(--dg-c10); stroke: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .timeline-node.section-10 .node-bkg { fill: var(--dg-c11); stroke: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .timeline-node.section-11 .node-bkg { fill: var(--dg-c0); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .commit-bullets .commit0 { fill: var(--dg-s0); stroke: var(--dg-s0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .arrow0 { stroke: var(--dg-s0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .branchLabelBkg.label0 { fill: var(--dg-c0); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg rect:is(.journey-section.section-type-0, .task.task-type-0) { fill: var(--dg-c0); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg circle.actor-0 { fill: var(--dg-l0); stroke: var(--bg); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .bar-plot-0 rect { fill: var(--dg-c0); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .line-plot-0 path { stroke: var(--dg-s0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.radarCurve-0, .radarLegendBox-0) { fill: var(--dg-s0); fill-opacity: .26; stroke: var(--dg-s0); stroke-width: 1.5px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .commit-bullets .commit1 { fill: var(--dg-s1); stroke: var(--dg-s1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .arrow1 { stroke: var(--dg-s1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .branchLabelBkg.label1 { fill: var(--dg-c1); stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg rect:is(.journey-section.section-type-1, .task.task-type-1) { fill: var(--dg-c1); stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg circle.actor-1 { fill: var(--dg-l1); stroke: var(--bg); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .bar-plot-1 rect { fill: var(--dg-c1); stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .line-plot-1 path { stroke: var(--dg-s2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.radarCurve-1, .radarLegendBox-1) { fill: var(--dg-s1); fill-opacity: .26; stroke: var(--dg-s1); stroke-width: 1.5px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .commit-bullets .commit2 { fill: var(--dg-s2); stroke: var(--dg-s2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .arrow2 { stroke: var(--dg-s2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .branchLabelBkg.label2 { fill: var(--dg-c2); stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg rect:is(.journey-section.section-type-2, .task.task-type-2) { fill: var(--dg-c2); stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg circle.actor-2 { fill: var(--dg-l2); stroke: var(--bg); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .bar-plot-2 rect { fill: var(--dg-c2); stroke: var(--dg-l2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .line-plot-2 path { stroke: var(--dg-s1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.radarCurve-2, .radarLegendBox-2) { fill: var(--dg-s2); fill-opacity: .26; stroke: var(--dg-s2); stroke-width: 1.5px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .commit-bullets .commit3 { fill: var(--dg-s3); stroke: var(--dg-s3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .arrow3 { stroke: var(--dg-s3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .branchLabelBkg.label3 { fill: var(--dg-c3); stroke: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg rect:is(.journey-section.section-type-3, .task.task-type-3) { fill: var(--dg-c3); stroke: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg circle.actor-3 { fill: var(--dg-l3); stroke: var(--bg); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .bar-plot-3 rect { fill: var(--dg-c3); stroke: var(--dg-l3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .line-plot-3 path { stroke: var(--dg-s3); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.radarCurve-3, .radarLegendBox-3) { fill: var(--dg-s3); fill-opacity: .26; stroke: var(--dg-s3); stroke-width: 1.5px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .commit-bullets .commit4 { fill: var(--dg-s4); stroke: var(--dg-s4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .arrow4 { stroke: var(--dg-s4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .branchLabelBkg.label4 { fill: var(--dg-c4); stroke: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg rect:is(.journey-section.section-type-4, .task.task-type-4) { fill: var(--dg-c4); stroke: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg circle.actor-4 { fill: var(--dg-l4); stroke: var(--bg); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .bar-plot-4 rect { fill: var(--dg-c4); stroke: var(--dg-l4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .line-plot-4 path { stroke: var(--dg-s4); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.radarCurve-4, .radarLegendBox-4) { fill: var(--dg-s4); fill-opacity: .26; stroke: var(--dg-s4); stroke-width: 1.5px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .commit-bullets .commit5 { fill: var(--dg-s5); stroke: var(--dg-s5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .arrow5 { stroke: var(--dg-s5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .branchLabelBkg.label5 { fill: var(--dg-c5); stroke: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg rect:is(.journey-section.section-type-5, .task.task-type-5) { fill: var(--dg-c5); stroke: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg circle.actor-5 { fill: var(--dg-l5); stroke: var(--bg); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .bar-plot-5 rect { fill: var(--dg-c5); stroke: var(--dg-l5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .line-plot-5 path { stroke: var(--dg-s5); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.radarCurve-5, .radarLegendBox-5) { fill: var(--dg-s5); fill-opacity: .26; stroke: var(--dg-s5); stroke-width: 1.5px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .commit-bullets .commit6 { fill: var(--dg-s0); stroke: var(--dg-s0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .arrow6 { stroke: var(--dg-s0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .branchLabelBkg.label6 { fill: var(--dg-c6); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg rect:is(.journey-section.section-type-6, .task.task-type-6) { fill: var(--dg-c6); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg circle.actor-6 { fill: var(--dg-l0); stroke: var(--bg); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .bar-plot-6 rect { fill: var(--dg-c6); stroke: var(--dg-l0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .line-plot-6 path { stroke: var(--dg-s0); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.radarCurve-6, .radarLegendBox-6) { fill: var(--dg-s0); fill-opacity: .26; stroke: var(--dg-s0); stroke-width: 1.5px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .commit-bullets .commit7 { fill: var(--dg-s1); stroke: var(--dg-s1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .arrow7 { stroke: var(--dg-s1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .branchLabelBkg.label7 { fill: var(--dg-c7); stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg rect:is(.journey-section.section-type-7, .task.task-type-7) { fill: var(--dg-c7); stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg circle.actor-7 { fill: var(--dg-l1); stroke: var(--bg); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .bar-plot-7 rect { fill: var(--dg-c7); stroke: var(--dg-l1); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .line-plot-7 path { stroke: var(--dg-s2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.radarCurve-7, .radarLegendBox-7) { fill: var(--dg-s1); fill-opacity: .26; stroke: var(--dg-s1); stroke-width: 1.5px; }
+
+/* ---- 几处零碎 ---- */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg rect.actor { filter: none; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sequenceNumber { font-weight: 600; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg [class*="commit-highlight"][class*="outer"] { fill: var(--dg-s2); stroke: var(--dg-s2); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .treemapLeaf { stroke-width: 1px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .sections .cluster-label :is(.nodeLabel, p) { color: var(--text); }
+/* 看板的优先级：红 橙 蓝 浅蓝 换成同类颜料 */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .items line[stroke="red"] { stroke: var(--vermilion); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .items line[stroke="orange"] { stroke: var(--gold); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .items line[stroke="blue"] { stroke: var(--ultramarine); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .items line[stroke="lightblue"] { stroke: var(--muted); }
+/* 架构图图标：Mermaid 在行内写死白色 */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .architecture-service svg [style*="stroke: #fff"] { stroke: var(--gold) !important; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .architecture-service svg [style*="fill: #fff"] { fill: var(--gold) !important; }
+/* C4 图：颜色带 !important 写死在行内，改不了，只能让形状半透明、透出深色底来压暗，不动文字。CSS 滤镜在 WebKit 里对图里的部件不起作用 */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .node.c4-shape > .label-container { fill-opacity: .45; stroke-opacity: .72; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .c4-shape tspan { fill: inherit; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg > g:not(.grid, .lineWrapper) > :is(line, path)[stroke="currentColor"] { stroke: var(--dg-edge); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg rect[stroke="currentColor"] { stroke: var(--dg-group-line); }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .labelText { font-size: 14px !important; }
+/* 饼图上的百分比：垫一圈底色。颜料 45% 的色块上，正文色直接写上去对比度只有 3.8～5.6 */
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg text.slice { paint-order: stroke; stroke: color-mix(in oklab, var(--bg) 72%, transparent); stroke-width: 3px; stroke-linejoin: round; }
+/* 时序图的小人：Typora 里名字比网页里高约 9px，压在腿上（自带主题也这样），往下挪开 */
+#write [lang="mermaid"] .md-diagram-panel svg .actor-man text { transform: translateY(10px); }
+#write [lang="mermaid"] .md-diagram-panel svg:has(.actor-man, .radarTitle) { overflow: visible; }   /* 小人的名字、雷达图标题挪开后会超出图的边界，别切掉 */
+#write [lang="mermaid"] .md-diagram-panel-preview:has(.radarTitle) { padding-top: 28px; }   /* 外层也会裁，给标题留出高度 */
+/* ZenUML 自带一整套白底样式，上面的规则都不管它，只像图片一样压暗 */
+#write [mermaid-type="zenuml"] .md-diagram-panel-preview > svg { filter: brightness(var(--img-dim)); }
+/* 平时图直接落在纸上，不要代码块的框；点进去编辑时框才出现 */
+#write .md-fences.md-fences-advanced:not(.md-focus, :has(.md-diagram-panel-error:not(:empty))) { padding: 0; background: none; border-color: transparent; }
+/* 编辑时，源码下面那块预览的边框也用同一条细边 */
+#write .md-fences-advanced.md-focus .md-diagram-panel { border-color: var(--line); }
+/* 写错的图：保留代码块的框，报错用朱砂红；Typora 会一直留着「Painting Diagram…」，报错时藏掉 */
+#write .md-diagram-panel-error { padding: 0; font: .84rem/1.6 var(--font-code); color: var(--vermilion); overflow-wrap: anywhere; }
+#write .md-diagram-panel-preview:empty:has(~ .md-diagram-panel-error:not(:empty)) { display: none; }
+/* 很宽的流程图左右滑，字保持原来大小，滚动条和渐隐同宽表格。
+   图的原宽 Mermaid 写在行内的 max-width 里，把 width 写得很大，就正好停在原宽。
+   原宽 700 到 999px 的只比正文宽一点，照旧缩小（正文栏正常宽时字不小于四分之三），不然五个节点的小图也要滑。
+   CSS 比不了大小，只能看 max-width 的头一位数字，所以 7000 到 9999px 的图也会缩小，这么宽的极少 */
+#write .md-diagram-panel-preview:has(> svg.flowchart) { overflow-x: auto; overflow-y: hidden; }
+#write .md-diagram-panel-preview > svg.flowchart { display: block; margin-inline: auto; }
+#write .md-diagram-panel-preview > svg.flowchart:not([style*="max-width: 7"], [style*="max-width: 8"], [style*="max-width: 9"]) { width: 99999px; }
+/* 两种老写法 sequence、flow：同样的字体、节点和连线。
+   sequence 的 path 都是线，没有描边的 rect 是消息文字的衬底，不动它；flow 的菱形和连线都是 path，靠有没有填色区分 */
+#write :is([lang="sequence"], [lang="flow"]) .md-diagram-panel svg text { font-family: var(--font-body) !important; }
+#write [lang="sequence"] .md-diagram-panel svg rect:not([stroke="none"]),
+#write [lang="flow"] .md-diagram-panel svg :is(rect, path:not([fill="none"], defs *)) { fill: var(--dg-node); stroke: var(--dg-node-line); stroke-width: 1px; }
+#write [lang="sequence"] .md-diagram-panel svg :is(line, path:not(defs *)),
+#write [lang="flow"] .md-diagram-panel svg path[fill="none"] { fill: none; stroke: var(--dg-edge); stroke-width: 1.5px; }
+#write :is([lang="sequence"], [lang="flow"]) .md-diagram-panel svg marker * { fill: var(--dg-edge); stroke: none; }
+
+/* ---- 专注模式：「轻淡」 ----
+   Typora 只把没在写的文字换成 --blur-text-color（次要色），标签、金线、边框还亮着。这里再把整块调到 72%，全部一起淡。
+   每块只淡一次：从正文往里找，外面一层有光标、自己和里面都没有光标的就淡掉，所以同一个列表、表格里只亮正在写的那项、那行。
+   表格工具条（.ty-table-edit）和编辑时的小工具（.md-tooltip-remove）属于正在写的那块，不淡；
+   光标只算在一个格子上，所以格子（td、th）也要排除，否则同一行的其他格子会变淡 */
+@media screen {
+  .on-focus-mode :is(#write, #write :has(.md-focus)) > :not(.md-focus, :has(.md-focus), td, th, .ty-table-edit, .md-tooltip-remove) { opacity: .72; }
+  /* 图片、图表：Typora 自己调到 20%、30%，和上面叠起来太暗，改成 45% */
+  .on-focus-mode #write .md-end-block:not(.md-focus) img,
+  .on-focus-mode #write .md-fences:not(.md-focus) .md-diagram-panel svg { opacity: .45; }
+  .on-focus-mode #typora-source .CodeMirror-code > :not(.CodeMirror-activeline) { opacity: .72; }
+}
+
+/* =========================================================
+   打印和导出 PDF：浅色纸，不要纹理
+   ========================================================= */
+
+@media print {
+  :root:root {   /* 写两遍：配色文件（fumi-green.css 等）的 :root 排在本文件后面，只写一遍会被它盖回深色 */
+    --bg: #fffdf8;
+    --surface: #f4eedf;
+    --sidebar: #fffdf8;
+    --text: #2b2118;     /* 铁胆墨的黑褐 */
+    --muted: #6b5d48;
+    --vermilion: #a8361f;
+    --wax: #a8261c;
+    --malachite: #2e7a4f;
+    --ultramarine: #2f4aa0;
+    --gold: #94701d;
+    --folium: #6b3f8f;
+    --note-bg: #f8f1e2;
+    --slip: var(--sheet);      /* 纸上没有光标，用普通的薄纸底 */
+    --mermaid-theme: default;
+    --img-dim: 1;              /* 浅色纸上图片不压暗、不垫纸 */
+    --img-paper: transparent;
+    color-scheme: light;
+  }
+  html, body, content { background: var(--bg) !important; }
+  #write::before { display: none; }
+  #write { padding-left: 30px; padding-right: 30px; }   /* 「自适应宽度」的大边距不带进打印，恢复 Typora 默认 */
+  #write { padding-top: 0; max-width: none; }
+  #write figure.table-figure.table-figure { mask: none; animation: none; }   /* 纸上不能滑，不留渐隐；类名写两遍是为了压过上面渐隐那条 */
+  #write .md-diagram-panel-preview.md-diagram-panel-preview:has(> svg.flowchart) { overflow: visible; mask: none; animation: none; }
+  #write .md-diagram-panel-preview.md-diagram-panel-preview > svg.flowchart.flowchart.flowchart.flowchart { width: 100%; }   /* 纸上不能滑，整张缩小 */
+  #write pre.md-fences, #write table, #write blockquote, #write .md-alert, #write img { break-inside: avoid; }
+}
