@@ -1,34 +1,82 @@
-# Fumi
+<h1 align="center">Fumi</h1>
 
-[English](README.md) | [简体中文](README.zh-CN.md) | 日本語
+<p align="center">古い手紙をイメージした、<a href="https://typora.io">Typora</a> 用のダークテーマです。<br>長時間の読み書きに向けて作りました。</p>
 
-古い手紙をイメージした、[Typora](https://typora.io) 用のダークテーマです。長時間の読み書きに向けて作りました。
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="README.zh-CN.md">简体中文</a> ·
+  日本語
+</p>
 
-名前は「文（ふみ）」から取りました。色あせた便箋、写本の顔料、昔の印刷物の飾り模様など、学者の机まわりをモチーフにしています。古風な趣は主に見出しに持たせ、本文は読みやすさを優先しています。
+<p align="center">
+  <a href="../../releases/latest"><strong>ダウンロード</strong></a> ·
+  <a href="#インストール">インストール</a> ·
+  <a href="#設定">設定</a>
+</p>
 
-## 特長
+<p align="center">
+  <img src="images/header.ja.webp" alt="Fumi、Typora 用のダークテーマ：Fumi Green と Fumi Blue で組んだ二通の手紙">
+</p>
 
-- **2 種類のダーク配色**：Fumi Green（深緑）と Fumi Blue（濃紺）。ライト版はありません。
-- **控えめな紙の質感**：本文と一緒にスクロールします。濃くする、固定する、消すこともできます。
-- **日本語・中国語・英語の混在**：それぞれに合うフォントを選んでいます。フォントは配布ファイルに含まれているため、別途インストールする必要はありません。
-- **統一されたデザイン**：アラート、コードブロック、表、数式、Mermaid の図、脚注、サイドバー、ソースコードモードまでスタイルを整えています。
-- **設定**：紙の質感、本文の幅、主に使う言語を変えられます。
+名前は、手紙を意味する古い言葉「文（ふみ）」から取りました。古風な趣は主に見出しに持たせ、本文は読みやすさを優先しています。
+
+- 同じデザインを共有する 2 つのダーク配色。ライト版はありません。
+- 日本語、中国語、英語、コード用のフォントを同梱。漢字を[日本語の字形](#日本語で使う場合)で表示できます。
+- 表、コード、アラート、数式、図、脚注、サイドバー、ソースコードモードのスタイルも整えています。
+- 紙の質感、本文の幅、主に使う言語は[設定](#設定)で変えられます。
+
+## 2 つの配色
+
+どちらも **テーマ** メニューから選べます。迷ったら、まず Fumi Green（深緑）をお試しください。
+
+![Fumi Green（深緑）：アウトライン、見出し、本文、リストを表示した Typora のウィンドウ](images/green.ja.webp)
+
+![Fumi Blue（濃紺）：数式と Python のコードを表示した Typora のウィンドウ](images/blue.ja.webp)
+
+## 細部
+
+### フォント
+
+日本語のかなは Klee One、中国語は LXGW WenKai、英語は Lora で表示します。コードには Maple Mono を使っています。
+
+![三枚の紙片：中国語は LXGW WenKai、日本語は Klee One、英語は Lora](images/fonts.ja.webp)
+
+### 紙の質感
+
+紙の質感は本文と一緒にスクロールします。初期設定は淡い状態で、濃くする、固定する、消すこともできます。
+
+![同じページの紙の質感 4 段階：なし、淡い（既定）、標準、濃い](images/paper.ja.webp)
+
+### コードとアラート
+
+コードブロック、引用、アラートの枠は共通です。5 種類のアラートは、それぞれ色が違います。
+
+![コードブロックと 5 種類のアラート：Tip、Note、Important、Warning、Caution](images/blocks.ja.webp)
+
+### 表・数式・図
+
+表、数式、Mermaid の図にも、本文と同じフォントと色を使っています。
+
+![Fumi Blue での表、フローチャート、数式](images/charts.ja.webp)
 
 ## 動作環境
 
-macOS 専用です。Typora は 1.x の最新版に対応しています。古いバージョンの Typora では、一部が正しく動作しない場合があります。
+macOS 13.1 以降と、Typora 1.x の最新版が必要です。古い macOS では一部の効果が使えないため、macOS 26 以降を推奨します。Windows 版は対応予定です。
 
-macOS 26 以降を推奨します。macOS 版の Typora はシステムの WebKit で表示するため、古い macOS では一部の効果が使えません。
+<details>
+<summary>古い macOS で使えない効果</summary>
+
+macOS 版の Typora はシステムの WebKit で表示するため、古い macOS では一部の効果が使えません。古いバージョンの Typora では、一部が正しく動作しない場合があります。
 
 | macOS | 起こりうる問題 |
 |---|---|
 | 26 以降 | なし。すべての効果が使えます |
-| 15 | 長い数式や幅の広い表の端がフェードせず、代わりにスクロールバーが常に表示されます。表の列を右隣の列へドラッグするとき、目安の線が出ません |
+| 15 | 長い数式や幅の広い表の端がフェードせず、代わりにスクロールバーが常に表示されます。表の列を右隣の列へドラッグするとき、目安の線が出ません。幅の広い表を右へスクロールすると、行をドラッグするハンドルが表の左外にずれます |
 | 14 | 上記に加えて、[設定](#設定)のうち `--page-end` しか効かず、ほかは初期値のままになります |
 | 13.1 以降の 13.x | 上記に加えて、インラインコード内の漢字とかなが小さめに表示されます |
 | それより前 | 非対応です。枠線、背景色、紙の質感、図の線が表示されません |
 
-Windows 版は対応予定です。
+</details>
 
 ## インストール
 
@@ -38,16 +86,28 @@ Claude Code や Codex など、パソコンを操作できる AI エージェン
 
 ```text
 Typora のテーマ Fumi をこの Mac にインストールしてください。
-1. https://github.com/HanCanon/typora-theme-fumi/releases/latest から、fumi-v*.zip という名前の配布ファイルをダウンロードする。Source code にはフォントが入っていないので使わない。
-2. 展開して、fumi-green.css、fumi-blue.css、fumi フォルダーの 3 つを ~/Library/Application Support/abnerworks.Typora/themes/ に入れる。すでにある場合はこの 3 つだけを置き換え、ほかのファイルには触らない。
-3. 終わったら、文書を保存して Typora を再起動し、「テーマ」メニューから Fumi Green か Fumi Blue を選ぶよう、私に知らせる。
+
+1. 次のページから、fumi-v*.zip という名前の配布ファイルをダウンロードする。
+   https://github.com/HanCanon/typora-theme-fumi/releases/latest
+   Source code にはフォントが入っていないので使わない。
+2. 展開して、fumi-green.css、fumi-blue.css、fumi フォルダーの 3 つを
+   次の場所に入れる。
+   ~/Library/Application Support/abnerworks.Typora/themes/
+   すでにある場合は、この 3 つだけを置き換える。
+3. 漢字を日本語の字形で表示するため、同じ場所の base.user.css に
+   :root { --main-language: japanese; } を書く。
+   ファイルがなければ作り、すでにあれば元の内容を残して書き足す。
+   同じ設定がすでにあれば、何もしない。
+4. ほかのファイルには触らない。
+5. 終わったら、文書を保存して Typora を再起動し、「テーマ」メニューから
+   Fumi Green か Fumi Blue を選ぶよう、私に知らせる。
 ```
 
 更新するときも、同じ文を渡すだけです。
 
 ### 手動でインストールする
 
-1. [Releases](../../releases) ページから **`fumi-v0.1.0.zip`** をダウンロードします。「Source code (zip)」や緑色の「Code」ボタンから入手したものには、フォントが入っていません。
+1. [最新版のページ](../../releases/latest)から、**`fumi-v*.zip`** という名前のファイルをダウンロードします。「Source code (zip)」や緑色の「Code」ボタンから入手したものには、フォントが入っていません。
 2. Typora で **設定 → 表示 → テーマフォルダを開く** を選びます。
 3. ZIP を展開し、`fumi-green.css`、`fumi-blue.css`、`fumi` フォルダーの 3 つをテーマフォルダーに移します。3 つとも同じ階層に置いてください。
 4. Typora を終了して開き直し、**テーマ** メニューから **Fumi Green** または **Fumi Blue** を選びます。
@@ -82,7 +142,7 @@ Typora のテーマ Fumi をこの Mac にインストールしてください�
 }
 ```
 
-これは Typora が公式に用意しているカスタムスタイル用のファイルなので、テーマを更新しても上書きされません。
+これは Typora が公式に用意しているカスタムスタイル用のファイルなので、テーマを更新しても上書きされません。macOS 14 以前では `--page-end` だけが有効です。
 
 | 設定 | 値（先頭が初期値） | 内容 |
 |---|---|---|
@@ -98,7 +158,8 @@ Typora のテーマ Fumi をこの Mac にインストールしてください�
 
 問題を見つけたら、[Issue](../../issues) でお知らせください。macOS と Typora のバージョンを書き、できればスクリーンショットを添えてください。
 
-## ソースから使う
+<details>
+<summary>ソースから使う</summary>
 
 リポジトリにはフォントファイルが含まれていません。`scripts/fetch-fonts.sh` を実行すると、フォントをダウンロードし、斜体を生成します。`curl`、`unzip`、`tar` と、`fonttools` と `brotli` を入れた Python が必要です。
 
@@ -107,6 +168,8 @@ PYTHON=/path/to/python scripts/fetch-fonts.sh
 ```
 
 テーマ本体は `theme/` フォルダーにあります。ソース内のコメントは中国語です。
+
+</details>
 
 ## ライセンス
 

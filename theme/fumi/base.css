@@ -434,15 +434,16 @@ titlebar { border-bottom: var(--chrome-edge); box-sizing: border-box; }
   .html-for-mac.pin-outline #typora-sidebar { transform: none; transition: transform var(--slide-time) var(--slide-ease), left 0s; }
   .html-for-mac #typora-sidebar :is(#file-library, #file-info-content, .outline-children) { transition: display var(--slide-time) allow-discrete; }
 
+  /* 正文栏居中，侧边栏打开后正好右移它的一半。取整，免得字发虚。表格的行把手和吸附线也要用它对位置，见「表格」 */
+  .html-for-mac :is(#write, #typora-table-row-tracker, #typora-table-row-insert-marker) { --shift: round(down, calc(var(--sidebar-width) / 2), 1px); }
   .html-for-mac #write {
-    --shift: round(down, calc(var(--sidebar-width) / 2), 1px);   /* 正文栏居中，侧边栏打开后正好右移它的一半。取整，免得字发虚 */
     transition: translate var(--slide-time) var(--slide-ease), padding-top .4s ease-out;   /* 后一项是 Typora 自己的：打开查找栏时往下让 */
   }
   .html-for-mac.pin-outline #write { left: calc(-1 * var(--shift)); translate: var(--shift); }
   #typora-sidebar-resizer.dragging ~ content #write { transition: none; }   /* 拖侧边栏边缘时要跟手 */
 }
 /* 窗口窄、正文撑满时，左边缘移动的是整个侧边栏的宽度（「自适应」宽度也一样，见下面「正文宽度档位」） */
-@media screen and (max-width: 1000px) { .html-for-mac #write { --shift: var(--sidebar-width); } }
+@media screen and (max-width: 1000px) { .html-for-mac :is(#write, #typora-table-row-tracker, #typora-table-row-insert-marker) { --shift: var(--sidebar-width); } }
 /* 刚开窗口的第一秒（Typora 标着 no-animation），或系统设了「减弱动态效果」：直接到位 */
 .html-for-mac.no-animation { --slide-time: 0s; }
 @media (prefers-reduced-motion: reduce) { .html-for-mac { --slide-time: 0s; } }
@@ -617,12 +618,14 @@ body:not(.ty-on-typewriter-mode, .typora-export) #write { padding-bottom: max(12
     padding-left: clamp(30px, 5vw, 96px);
     padding-right: clamp(30px, 5vw, 96px);
   }
-  .html-for-mac #write { --shift: var(--sidebar-width); }
+  .html-for-mac :is(#write, #typora-table-row-tracker, #typora-table-row-insert-marker) { --shift: var(--sidebar-width); }
   #typora-source .CodeMirror-lines { max-width: none; }
 }
 
 #write { font-variant-numeric: lining-nums; }   /* 等高数字：夹在中文里不一跳一跳 */
 #write table { font-variant-numeric: lining-nums tabular-nums; }   /* 表格里的数字等宽，竖着能对齐 */
+/* 表头和格子里的粗体不用等宽数字：WebKit 会把粗体 Lora 的字宽算大两成，右对齐、居中的英文就偏了，后面还多出一截空 */
+#write table :is(th, strong) { font-variant-numeric: lining-nums; }
 
 /* 标了日文的段落：汉字也用日文字形（不标的话，日文句子里只有假名换成 Klee One） */
 #write [lang|="ja"] { font-family: var(--font-ja); }
@@ -761,17 +764,17 @@ body:not(.ty-on-typewriter-mode, .typora-export) #write { padding-bottom: max(12
 /* 一级：「墨痕」——下面一条金线，左边起笔处最浓，越往右越淡，像羽毛笔划过以后墨慢慢干了。
    和分隔线两头渐隐是同一种画法 */
 #write h1 {
-  font-size: 1.9em;
+  font-size: 2.05em;
   margin: 1.4em 0 .9em;
   padding-bottom: .45em;
   background: linear-gradient(to right,
-      color-mix(in oklab, var(--gold) 72%, transparent),
-      color-mix(in oklab, var(--gold) 26%, transparent) 35%,
-      transparent 75%) left bottom / 100% 1.5px no-repeat;
+      var(--gold),
+      color-mix(in oklab, var(--gold) 45%, transparent) 35%,
+      transparent 85%) left bottom / 100% 1.5px no-repeat;
 }
 
 /* 二级：金色 ❧ */
-#write h2 { font-size: 1.45em; margin: 1.6em 0 .7em; }
+#write h2 { font-size: 1.55em; margin: 1.7em 0 .7em; }
 #write h2::before {
   content: "\2767";
   font-family: var(--font-ornament);
@@ -788,8 +791,8 @@ body:not(.ty-on-typewriter-mode, .typora-export) #write { padding-bottom: max(12
    不全大写、不拉宽字距。
    和正文里的加粗靠颜色分开：加粗偏朱砂色，五级正文色、六级金色 */
 #write h5, #write h6 { font-family: var(--font-body); font-weight: 600; letter-spacing: .02em; }
-/* 五级：正文色，比正文略大 */
-#write h5 { font-size: 1.05em; margin: 1.2em 0 .5em; color: var(--text); }
+/* 五级：正文色。后面常紧跟着朱砂色的加粗句子，所以靠留白站出来：上面空得多、下面收紧，和下文连成一组 */
+#write h5 { font-size: 1.12em; margin: 1.75em 0 .3em; color: var(--text); }
 /* 六级：比正文略小，金色 */
 #write h6 { font-size: .95em; margin: 1.2em 0 .3em; color: var(--gold); }
 
@@ -1346,6 +1349,8 @@ body:not(.ty-on-typewriter-mode, .typora-export) #write { padding-bottom: max(12
   font-size: 1.1rem;
   line-height: 1;
 }
+/* 光标移到分隔线上：Typora 自带一圈粗框（.md-hr:focus），换成把两侧的金线提亮到原色 */
+#write .md-hr:focus { outline: none; --rule: var(--gold); }
 
 /* ---- 代码块：「题签」 ----
    和引用、警示块同一副骨架：1px 细边（正文墨 14%）、3px 圆角、.95em 1.4em 的留白。
@@ -1566,13 +1571,25 @@ content:has(> #write.no-selection) > .typora-table-tracker > .typora-table-drag-
     background: linear-gradient(var(--gold), var(--gold)) 0 0 / 2px 100% no-repeat;
   }
 }
+/* 宽表格滑到右边以后：Typora 按整行的左边（已经滑出去了）放行把手和行的吸附线，会跑到表格左外面。改成对齐外框的左边。
+   外框只在鼠标停在它的单元格上、或正在拖它的行时才有名字，所以同时只有一个。
+   鼠标从单元格移到把手上时，名字没了，用一个等不到头的过渡让把手停在原处；拖动时信笺也因此从外框左边开始，露出第一列。
+   macOS 26 以前没有锚点定位，照 Typora 原来的位置 */
+@supports (left: anchor(left)) {
+  #write figure.table-figure:is(:has(:is(td, th):hover), :has(tr.typora-on-moving)) { anchor-name: --fumi-frame; }
+  :is(#typora-table-row-tracker, #typora-table-row-insert-marker) { --frame-left: anchor(--fumi-frame left); }
+  .html-for-mac.pin-outline :is(#typora-table-row-tracker, #typora-table-row-insert-marker) { --frame-left: calc(anchor(--fumi-frame left) + var(--shift)); }   /* 锚点不认 translate，侧边栏打开时补回来 */
+  content:has(> #write figure.table-figure :is(td, th):hover) > #typora-table-row-tracker:has(> .typora-table-data-area:empty) { left: var(--frame-left) !important; }
+  #typora-table-row-tracker:hover { transition: left 0s 99999s; }
+  content:has(> #write tr.typora-on-moving) > #typora-table-row-insert-marker { left: var(--frame-left) !important; }
+}
 .typora-table-tracker table {
   border-collapse: collapse; color: var(--text);
   font-family: var(--font-body); font-size: .94rem; line-height: 1.8;
   font-variant-numeric: lining-nums tabular-nums;
 }
 .typora-table-tracker table :is(th, td) { padding: .45em .9em; border: 0; background: none; color: inherit; opacity: 1; }
-.typora-table-tracker table th { color: var(--gold); font-weight: 700; }
+.typora-table-tracker table th { color: var(--gold); font-weight: 700; font-variant-numeric: lining-nums; }
 .typora-table-tracker ::selection { background: none; }   /* Typora 会顺带选中表头，纸条上不显示选区 */
 .typora-table-tracker strong { color: var(--strong); }
 .typora-table-tracker em { color: var(--gold); }
@@ -1880,7 +1897,10 @@ body, button, input, select, textarea, .sidebar-content, #typora-sidebar {
   /* 当前这一条：和一级标题的「墨痕」同一种画法 */
   /* 按侧边栏的宽度算，不用 %：Mac 上长文件名不折行，会把整棵树撑得比侧边栏宽 */
   --ink: linear-gradient(to right, color-mix(in oklab, var(--gold) 26%, transparent), color-mix(in oklab, var(--gold) 7%, transparent) calc(var(--sidebar-width) * .6), transparent calc(var(--sidebar-width) * .88));
-  --step: 14px; --pad: 20px;   /* 标签、一级标题、根目录、文件列表的文字都对齐到 --pad */
+  --step: 14px;
+  --pad: 12px;   /* 「大纲」「文件」两个字、金线、当前这一条的底、文件列表的文字，左边都对齐到这里 */
+  --gap: 16px;   /* 底的左边到文字的距离，折叠记号放在这段空里 */
+  --row: 6px;    /* 每一条上下的留白，管行距 */
   font-family: var(--font-body); color: var(--muted);
 }
 /* 日期、摘要、搜索结果在 Typora 里写死了英文字体，一起换掉 */
@@ -1911,13 +1931,22 @@ body, button, input, select, textarea, .sidebar-content, #typora-sidebar {
 #typora-sidebar .outline-h1 { --lv: 1; } #typora-sidebar .outline-h2 { --lv: 2; } #typora-sidebar .outline-h3 { --lv: 3; }
 #typora-sidebar .outline-h4 { --lv: 4; } #typora-sidebar .outline-h5 { --lv: 5; } #typora-sidebar .outline-h6 { --lv: 6; }
 #typora-sidebar .outline-item, #typora-sidebar .outline-item:hover {   /* Typora 悬停时用负边距和粗边框撑满整行，这里不需要 */
-  position: relative; isolation: isolate; margin: 0 8px; border: 0; border-radius: 3px; line-height: 1.45;   /* 两头各留 8px，底色不贴边 */
-  padding: 4px 8px 4px calc((var(--lv) - var(--off)) * var(--step) + var(--lead, 0px));
+  position: relative; isolation: isolate; margin: 0 var(--pad); border: 0; border-radius: 3px; line-height: 1.45;   /* 底色不贴边，左边和「大纲」两个字对齐 */
+  padding: var(--row) 8px var(--row) calc((var(--lv) - var(--off)) * var(--step) + var(--lead, 0px));
 }
-.no-collapse-outline #typora-sidebar { --lead: 12px; }   /* 大纲设成不折叠时没有箭头（12px），补上这段空，和「大纲」两个字对齐 */
+.no-collapse-outline #typora-sidebar { --lead: var(--gap); }   /* 大纲设成不折叠时没有折叠记号，补上那段空 */
 #typora-sidebar .outline-item:hover { background: var(--hair); }
 #typora-sidebar .outline-h1:not(:first-child) > .outline-item { margin-top: 8px; }
-#typora-sidebar .outline-expander { box-sizing: border-box; width: 12px; min-width: 12px; height: auto; padding: 0 0 0 1px; color: color-mix(in oklab, var(--muted) 72%, transparent); }
+#typora-sidebar .outline-expander { width: var(--gap); min-width: var(--gap); height: auto; padding: 0; }
+/* 折叠记号：细笔钩，用两条边画，换掉 Typora 的图标字体。大纲、文件树、搜索结果用同一个，收着朝右，打开朝下 */
+#typora-sidebar .file-node-open-state { position: relative; min-width: var(--gap); }
+#typora-sidebar .file-node-open-state > i { display: none; }
+#typora-sidebar :is(.outline-item-wrapper:not(.outline-item-single) > .outline-item > .outline-expander, .file-tree-node[data-has-sub="true"] > .file-node-content > .file-node-open-state, .ty-search-item-collapse-icon)::before {
+  content: ""; display: block; box-sizing: border-box; position: absolute; top: 50%; left: var(--mark-x, calc(var(--gap) - 10px)); width: 6px; height: 6px;
+  border: solid var(--gold-text); border-width: 1.2px 1.2px 0 0;
+  rotate: 45deg; translate: -85% -50%; transition: rotate .15s, translate .15s;   /* 钩只占方块的一角，往回挪一点才居中 */
+}
+#typora-sidebar :is(.outline-item-wrapper.outline-item-open > .outline-item > .outline-expander, .file-tree-node.file-node-expanded > .file-node-content > .file-node-open-state, .ty-search-item:not(.ty-search-item-collapse) .ty-search-item-collapse-icon)::before { rotate: 135deg; translate: -50% -85%; }
 #typora-sidebar .outline-label { font-size: .93em; color: var(--muted); }
 #typora-sidebar .outline-h1 > .outline-item .outline-label { font-family: var(--font-heading); font-size: 1.1em; color: var(--vermilion); }
 #typora-sidebar .outline-h2 > .outline-item .outline-label { font-size: 1em; color: var(--text); }
@@ -1945,7 +1974,7 @@ body, button, input, select, textarea, .sidebar-content, #typora-sidebar {
 #typora-sidebar :is(.file-node-background, .file-node-icon) { display: none; }
 #typora-sidebar .file-tree-node { padding-left: var(--step); }
 #typora-sidebar .file-node-root { padding-left: 0; }
-/* 嵌套多深（写到 8 层）。每一行往左退回去再用内边距推回来：不管多深，底色都从离左边 8px 的地方开始，和大纲一样 */
+/* 嵌套多深（写到 8 层）。每一行往左退回去再用内边距推回来：不管多深，底色都从 --pad 开始，和大纲一样 */
 #typora-sidebar .file-node-root .file-tree-node { --d: 1; }
 #typora-sidebar .file-node-root .file-tree-node .file-tree-node { --d: 2; }
 #typora-sidebar .file-node-root .file-tree-node .file-tree-node .file-tree-node { --d: 3; }
@@ -1954,11 +1983,10 @@ body, button, input, select, textarea, .sidebar-content, #typora-sidebar {
 #typora-sidebar .file-node-root .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node { --d: 6; }
 #typora-sidebar .file-node-root .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node { --d: 7; }
 #typora-sidebar .file-node-root .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node .file-tree-node { --d: 8; }
-#typora-sidebar .file-node-content { margin: 0 8px 0 calc(8px - var(--d, 0) * var(--step)); padding: 3px 8px 3px calc(var(--d, 0) * var(--step)); border-radius: 3px; line-height: 22px; }
-#typora-sidebar .file-node-root > .file-node-content { padding-left: calc(var(--pad) - 8px); }   /* 根目录没有箭头，和标签对齐 */
+#typora-sidebar .file-node-content { margin: 0 var(--pad) 0 calc(var(--pad) - var(--d, 0) * var(--step)); padding: calc(var(--row) + 1px) 8px calc(var(--row) + 1px) calc(var(--d, 0) * var(--step)); border-radius: 3px; line-height: 22px; }
+#typora-sidebar .file-node-title { vertical-align: top; }   /* Mac 上 Typora 把它设成 inline-block + overflow: hidden，会按底边对齐，字下面多撑出 6px，看着偏上 */
+#typora-sidebar .file-node-root > .file-node-content { padding-left: var(--gap); }   /* 根目录没有折叠记号，补上那段空 */
 #typora-sidebar .file-node-content:hover { background: var(--hair); color: var(--text); }
-#typora-sidebar .file-node-open-state { min-width: 12px; color: color-mix(in oklab, var(--muted) 72%, transparent); }
-#typora-sidebar .file-node-expanded > .file-node-content .fa-caret-down { margin-left: -2px; }
 #typora-sidebar .file-tree-node[data-is-directory="true"] > .file-node-content { font-family: var(--font-heading); font-size: 1.04em; color: var(--gold-text); }
 #typora-sidebar .file-tree-node.active > .file-node-content { color: var(--text); font-weight: 600; }
 #typora-sidebar .file-tree-node.select:not(.file-node-root) > .file-node-content { outline: 1px solid color-mix(in oklab, var(--gold) 45%, transparent); outline-offset: -1px; }
@@ -1991,6 +2019,8 @@ body, button, input, select, textarea, .sidebar-content, #typora-sidebar {
 #typora-sidebar .ty-search-item { border-bottom: 1px solid var(--hair); }
 #typora-sidebar .ty-search-item.active { background: none; }
 #typora-sidebar .ty-search-item-summary { padding: 8px 0 2px; }
+#typora-sidebar .ty-search-item-collapse-icon { width: 24px; height: 20px; padding: 0; opacity: 1; --mark-x: 15px; }
+#typora-sidebar .ty-search-item-collapse-icon > i { display: none; }
 #typora-sidebar .ty-search-item-line { padding: 3px 14px 3px 28px; font-size: .9em; line-height: 20px; color: var(--muted); }
 #typora-sidebar .ty-search-item-line span { opacity: 1; }
 #typora-sidebar .ty-search-item-line:hover { background: var(--hair); color: var(--text); }
@@ -2006,6 +2036,7 @@ body, button, input, select, textarea, .sidebar-content, #typora-sidebar {
 /* 底部一条和点开的文件夹菜单 */
 #typora-sidebar .sidebar-footer { border-top: 1px solid var(--hair); }
 #typora-sidebar .sidebar-footer-item { color: var(--muted); }
+.html-for-mac #typora-sidebar .sidebar-footer-item { padding-top: 0; padding-bottom: 0; line-height: 33px; }   /* Typora 上面留 6px、下面留 3px，字偏低 */
 #typora-sidebar .sidebar-footer-item:hover { background: none; color: var(--gold); }
 #typora-sidebar #sidebar-files-menu { background: var(--surface); border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 4px 14px rgb(0 0 0 / .35); padding: 6px 0; color: var(--text); }
 #typora-sidebar .menuitem-group-label { font-style: italic; color: var(--gold-text); padding: 4px 12px 2px; }
@@ -2378,7 +2409,21 @@ footer.ty-footer { color: var(--muted); }   /* 底色见上面「纹理」一节
 #write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .task:is(.doneCrit0, .doneCrit1, .doneCrit2, .doneCrit3) { fill: var(--dg-c11); stroke: var(--dg-l2); }
 #write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.taskText, .taskTextOutsideRight, .taskTextOutsideLeft) { fill: var(--text) !important; }
 #write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg [class*="doneText"], #write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg [class*="doneCritText"] { fill: var(--dg-muted) !important; }
-#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .today { stroke: var(--vermilion); stroke-width: 1.5px; }
+#write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .today { stroke: var(--vermilion); stroke-width: 1.5px; mix-blend-mode: lighten; } /* 线画在字的上面，取亮的那个颜色，字就不会被挡 */
+/* 日期太多就隔一个写一个，还挤就隔三个写一个，竖线都留着。
+   Mermaid 按时间跨度定日期个数，不管图多宽；这里按画图时的宽度（写在 svg 的 max-width 里，只能看头一位数字，5 就是 500～599px）
+   和日期个数来定，按 2026-12-01 这种长日期留的地方。不用容器查询：窗口变宽后图不一定重画，那时容器宽了、图还是窄的，日期又会叠 */
+#write svg[aria-roledescription="gantt"] .grid:has(.tick:nth-of-type(12)) .tick:nth-of-type(even) text,
+#write svg[aria-roledescription="gantt"]:is([style*="max-width: 3"], [style*="max-width: 4"]) .grid:has(.tick:nth-of-type(5)) .tick:nth-of-type(even) text,
+#write svg[aria-roledescription="gantt"][style*="max-width: 5"] .grid:has(.tick:nth-of-type(6)) .tick:nth-of-type(even) text,
+#write svg[aria-roledescription="gantt"][style*="max-width: 6"] .grid:has(.tick:nth-of-type(9)) .tick:nth-of-type(even) text,
+#write svg[aria-roledescription="gantt"][style*="max-width: 7"] .grid:has(.tick:nth-of-type(10)) .tick:nth-of-type(even) text,
+#write svg[aria-roledescription="gantt"] .grid:has(.tick:nth-of-type(25)) .tick:not(:nth-of-type(4n + 1)) text,
+#write svg[aria-roledescription="gantt"]:is([style*="max-width: 3"], [style*="max-width: 4"]) .grid:has(.tick:nth-of-type(11)) .tick:not(:nth-of-type(4n + 1)) text,
+#write svg[aria-roledescription="gantt"][style*="max-width: 5"] .grid:has(.tick:nth-of-type(13)) .tick:not(:nth-of-type(4n + 1)) text,
+#write svg[aria-roledescription="gantt"][style*="max-width: 6"] .grid:has(.tick:nth-of-type(15)) .tick:not(:nth-of-type(4n + 1)) text,
+#write svg[aria-roledescription="gantt"][style*="max-width: 7"] .grid:has(.tick:nth-of-type(16)) .tick:not(:nth-of-type(4n + 1)) text,
+#write svg[aria-roledescription="gantt"][style*="max-width: 8"] .grid:has(.tick:nth-of-type(19)) .tick:not(:nth-of-type(4n + 1)) text { display: none; }
 
 /* ---- 图的标题：用标题字体、朱砂红 ---- */
 #write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg :is(.titleText, .pieTitleText, .packetTitle, .chart-title text, .main > .title text),
@@ -2726,6 +2771,7 @@ footer.ty-footer { color: var(--muted); }   /* 底色见上面「纹理」一节
   #write { padding-left: 30px; padding-right: 30px; }   /* 「自适应宽度」的大边距不带进打印，恢复 Typora 默认 */
   #write { padding-top: 0; max-width: none; }
   #write figure.table-figure.table-figure { mask: none; animation: none; }   /* 纸上不能滑，不留渐隐；类名写两遍是为了压过上面渐隐那条 */
+  #write [lang="mermaid"]:not([mermaid-type="zenuml"]) .md-diagram-panel svg .today { mix-blend-mode: darken; }   /* 浅色纸上反过来，取暗的 */
   #write .md-diagram-panel-preview.md-diagram-panel-preview:has(> svg.flowchart) { overflow: visible; mask: none; animation: none; }
   #write .md-diagram-panel-preview.md-diagram-panel-preview > svg.flowchart.flowchart.flowchart.flowchart { width: 100%; }   /* 纸上不能滑，整张缩小 */
   #write pre.md-fences, #write table, #write blockquote, #write .md-alert, #write img { break-inside: avoid; }

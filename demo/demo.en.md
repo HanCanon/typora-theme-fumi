@@ -22,9 +22,9 @@ Clear the desk. Put the phone in ***another room***, not merely face down. Then 
 
 ### Choosing the Ink
 
-Most writers need only one bottle. The table below covers the usual candidates.
+Most writers need only one bottle. The shelf beside my desk disagrees.
 
-| Ink | Character | Water resistance | Bottles |
+| Ink | Character | Water resistance | On my shelf |
 | :--- | :--- | :---: | ---: |
 | Dye-based | Bright, easy to clean | Low | 12 |
 | Pigment | Dense and permanent | High | 3 |
@@ -47,7 +47,7 @@ Iron gall ink was the common ink of European manuscripts for centuries[^1]. It g
 
 > I have made this letter longer than usual, only because I have not had time to make it shorter.
 >
-> — Blaise Pascal, *Provincial Letters*, 1657
+> — Blaise Pascal, *Provincial Letters*, XVI, 1656
 
 Pascal's apology still holds. A good letter is usually a ~~long~~ short one, written in this order:
 
@@ -76,9 +76,9 @@ The copy always comes out better than the draft.
 
 ## Folding and Sealing
 
-![A lake at sunset, with hills behind it](assets/landscape.svg)
+![A pelican riding a bicycle, in the manner of an old engraving](assets/pelican.en.svg)
 
-*Plate 1. The view one always promises to describe, and never does.*
+*Plate 1. Pelecanus velocipedis, after my grandfather's description. Nobody believed him.*
 
 Paper in the A series keeps its shape when it is halved, because its sides are in the ratio $\sqrt{2} : 1$. The height of sheet $A_n$, in metres, is
 
@@ -86,7 +86,7 @@ $$
 h_n = 2^{\frac{1}{4} - \frac{n}{2}}, \qquad \frac{h_n}{w_n} = \sqrt{2}
 $$
 
-which is easy to check:
+so each fold across the middle turns a sheet into the next size down. A C6 envelope, 162 by 114 mm, holds an A6 sheet flat:
 
 ```python
 # Size of an A-series sheet, in millimetres
@@ -96,13 +96,13 @@ def a_series(n: int) -> tuple[int, int]:
     return int(width), int(height)
 
 for n in (4, 5, 6):
-    print(f"A{n}:", a_series(n), "fits" if n > 4 else "fold it")
+    print(f"A{n}:", a_series(n), "folds for C6:", 6 - n)
 ```
 
 ```
-A4: (210, 297) fold it
-A5: (148, 210) fits
-A6: (105, 148) fits
+A4: (210, 297) folds for C6: 2
+A5: (148, 210) folds for C6: 1
+A6: (105, 148) folds for C6: 0
 ```
 
 > [!NOTE]
